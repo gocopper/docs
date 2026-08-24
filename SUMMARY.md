@@ -1,32 +1,53 @@
 # Table of contents
 
-* [Intro to Copper](README.md)
+* [Introduction](README.md)
 
 ## Getting Started
 
 * [Installation](getting-started/installation.md)
-* [Create Project](getting-started/create-project.md)
+* [Create a Project](getting-started/create-project.md)
+* [Tutorial: Your First App](getting-started/tutorial.md)
+* [Directory Structure](getting-started/directory-structure.md)
 
-## The Basics
+## Architecture
 
-* [Directory Structure](the-basics/directory-structure.md)
-* [Dependency Injection](the-basics/dependency-injection.md)
-
-## Core
-
-* [App Lifecycle](core/app-lifecycle.md)
-* [Configuration](core/configuration.md)
-* [Error Handling](core/error-handling.md)
-* [Logging](core/logging.md)
+* [App Lifecycle](architecture/app-lifecycle.md)
+* [Dependency Injection](architecture/dependency-injection.md)
+* [Configuration](architecture/configuration.md)
+* [Error Handling](architecture/error-handling.md)
+* [Logging](architecture/logging.md)
 
 ## HTTP
 
 * [Routing](http/routing.md)
-* [Read & Write JSON](http/read-and-write-json.md)
-* [HTML Views](http/html-views.md)
 * [Middleware](http/middleware.md)
+* [JSON APIs](http/json.md)
+* [HTML Views](http/html-views.md)
 
-## SQL
+## Database
 
-* [Queries](sql/queries.md)
-* [Migrations](sql/migrations.md)
+* [Queries](database/queries.md)
+* [Transactions](database/transactions.md)
+* [Migrations](database/migrations.md)
+* [Query Helpers](database/query-helpers.md)
+
+## Frontend
+
+* [Overview](frontend/overview.md)
+* [Vite](frontend/vite.md)
+* [Inertia](frontend/inertia.md)
+
+## Digging Deeper
+
+* [Sending Email](digging-deeper/sending-email.md)
+* [Pub/Sub](digging-deeper/pubsub.md)
+* [Metrics](digging-deeper/metrics.md)
+* [Background Work](digging-deeper/background-work.md)
+* [Testing](digging-deeper/testing.md)
+* [Deployment](digging-deeper/deployment.md)
+
+## Reference
+
+* [CLI](reference/cli.md)
+* [Configuration Reference](reference/configuration.md)
+* [Package Index](reference/packages.md)

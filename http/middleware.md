@@ -1,70 +1,92 @@
 # Middleware
 
-A middleware wraps an HTTP request to add additional logic before or after the request has been handled. A middleware can be any struct that implements the `chttp.Middleware` interface.
+Middleware wraps your handlers to run code before or after them — authentication, logging, transactions. In Copper, a middleware is anything that implements a single-method interface:
 
 ```go
 type Middleware interface {
-    Handle(next http.Handler) http.Handler
+	Handle(next http.Handler) http.Handler
 }
 ```
 
-If you have a simple function, you can use the `chttp.HandleMiddleware` function to create a middleware out of it.
+### Writing Middleware
 
-### Request Logger Middleware
+A middleware is usually a struct so its dependencies can be injected by wire. Here's one that protects internal routes with a bearer token:
 
-This is an example middleware that logs each incoming HTTP request.
-
+{% code title="pkg/rockets/middleware.go" %}
 ```go
-func NewRequestLoggerMiddleware(logger clogger.Logger) *RequestLoggerMiddleware {
-    return &RequestLoggerMiddleware{logger: logger}
+type NewAuthMiddlewareParams struct {
+	Config Config
 }
 
-type RequestLoggerMiddleware struct {
-    logger clogger.Logger
+func NewAuthMiddleware(p NewAuthMiddlewareParams) *AuthMiddleware {
+	return &AuthMiddleware{config: p.Config}
 }
 
-func (mw *RequestLoggerMiddleware) Handle(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-	mw.logger.WithTags(map[string]any{
-		"url": r.URL.Path,
-		"method": r.Method
-	}).Info("Handling HTTP Request..")
-	
-	next.ServeHTTP(w, r)
-    }
+type AuthMiddleware struct {
+	config Config
 }
-```
 
-### Route Middlewares
+func (mw *AuthMiddleware) Handle(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 
-The `chttp.Route` struct accepts a list of middlewares that will be executed, in order, for each request that matches the route.
+		if token != mw.config.APIToken {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
 
-```go
-func (ro *Router) Routes() []chttp.Route {
-    return []chttp.Route{
-        {
-            Path:        "/rockets/{id}/launch",
-            Methods:     []string{http.MethodPost},
-            Middlewares: []chttp.Middleware{ro.requestLoggerMW},
-            Handler:     ro.HandleRocketLaunch,
-        },
-    }
-}
-```
-
-### Global Middlewares
-
-In `pkg/app/handler.go`, you can pass a list of middlewares to the `chttp.NewHandler` function. These middlewares will be executed on all requests handled by this handler.
-
-{% code title="pkg/app/handler.go" %}
-```go
-func NewHTTPHandler(p NewHTTPHandlerParams) http.Handler {
-    return chttp.NewHandler(chttp.NewHandlerParams{
-        GlobalMiddlewares: []chttp.Middleware{
-            p.RequestLoggerMW,
-        },
-        ...
-    })
+		next.ServeHTTP(w, r)
+	})
 }
 ```
 {% endcode %}
+
+For one-off middleware without dependencies, wrap a plain func with `chttp.HandleMiddleware`:
+
+```go
+var noCacheMW = chttp.HandleMiddleware(func(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+})
+```
+
+### Registering Middleware
+
+Attach middleware to a single route with the `Middlewares` field:
+
+```go
+{
+	Path:        "/internal/rockets/refuel",
+	Methods:     []string{http.MethodPost},
+	Handler:     ro.HandleRefuelRockets,
+	Middlewares: []chttp.Middleware{ro.authMW},
+}
+```
+
+Or run it on every request by adding it to `GlobalMiddlewares` in `pkg/app/handler.go`:
+
+{% code title="pkg/app/handler.go" %}
+```go
+GlobalMiddlewares: []chttp.Middleware{
+	chttp.SetRequestIDInCtxMiddleware(),
+	p.DatabaseTxMW,
+	p.RequestLoggerMW,
+},
+```
+{% endcode %}
+
+Middleware runs in the order it's listed — the first entry sees the request first. Global middleware always runs before route middleware.
+
+### Built-in Middleware
+
+Copper ships the middleware most apps need, already wired into new projects:
+
+* **`chttp.SetRequestIDInCtxMiddleware()`** puts a unique request ID in the context. Read it anywhere with `chttp.GetRequestID(ctx)`.
+* **`chttp.RequestLoggerMiddleware`** logs every request's method, path, status code, and duration — and records the built-in `http_requests_total` and `http_request_duration_seconds` Prometheus metrics. See [Metrics](../digging-deeper/metrics.md).
+* **`csql.TxMiddleware`** wraps mutating requests in a database transaction that commits or rolls back based on the response status. See [Transactions](../database/transactions.md).
+
+{% hint style="info" %}
+Panic recovery is built into the handler itself, not a middleware you register. A panicking handler is logged with its stack trace and the client gets a `500` — you never need to add this yourself.
+{% endhint %}

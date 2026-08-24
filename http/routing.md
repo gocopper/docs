@@ -1,68 +1,117 @@
 # Routing
 
-### Routers
-
-Routers are simple Go structs that implement the `chttp.Router` interface. Routers can be used to define and group together HTTP routes.
+In Copper, each package that serves HTTP defines a **router** — a struct with a `Routes()` method that declares its routes. All routers are collected into a single handler when the app starts.
 
 ```go
 type Router interface {
-    Routes() []Route
+	Routes() []chttp.Route
 }
 ```
 
-{% hint style="info" %}
-By default, Copper provides `pkg/app/router.go`. Create more routers as your project grows to organize and group routes.
-{% endhint %}
+### Defining Routes
 
-Add a router to a package using the Copper CLI -
+Scaffold a router into any package with the CLI:
 
 ```
-copper scaffold:router <package>
+copper scaffold:router rockets
 ```
 
-
-### Sample Router
+This creates `pkg/rockets/router.go`, registers the router in `pkg/app/handler.go`, and adds it to the package's wire module. A router looks like this:
 
 {% code title="pkg/rockets/router.go" %}
 ```go
-package rockets
-
-import (..)
-
 type NewRouterParams struct {
-	RW     *chttp.JSONReaderWriter
 	Logger clogger.Logger
 }
 
 func NewRouter(p NewRouterParams) *Router {
-	return &Router{
-		rw:     p.RW,
-		logger: p.Logger,
-	}
+	return &Router{logger: p.Logger}
 }
 
-// Router struct implements the `chttp.Router` interface. It holds all the
-// dependencies needed for its handlers.
 type Router struct {
-	rw     *chttp.JSONReaderWriter
 	logger clogger.Logger
 }
 
-// Routes returns a list of chttp.Route managed by this Router.
 func (ro *Router) Routes() []chttp.Route {
 	return []chttp.Route{
 		{
-			Path:    "/rockets/{id}/launch",
-			Methods: []string{http.MethodPost},
-			Handler: ro.HandleRocketLaunch,
+			Path:    "/api/rockets",
+			Methods: []string{http.MethodGet},
+			Handler: ro.HandleListRockets,
+		},
+		{
+			Path:    "/api/rockets/{id}",
+			Methods: []string{http.MethodGet},
+			Handler: ro.HandleGetRocket,
 		},
 	}
 }
+```
+{% endcode %}
 
-// HandleRocketLaunch is invoked when a POST request is made to the 
-// "/rockets/{id}/launch" endpoint
-func (ro *Router) HandleRocketLaunch(w http.ResponseWriter, r *http.Request) {
-	// Handle request here..
+Handlers are plain `http.HandlerFunc`s. Add whatever your handlers need — services, `*chttp.JSONReaderWriter`, config — as fields on `NewRouterParams`, and wire injects them.
+
+### Path Parameters
+
+Declare parameters in the path with `{name}` and read them with `chttp.URLParams`:
+
+```go
+func (ro *Router) HandleGetRocket(w http.ResponseWriter, r *http.Request) {
+	var (
+		ctx = r.Context()
+		id  = chttp.URLParams(r)["id"]
+	)
+
+	// ...
+}
+```
+
+Paths support regex constraints too — `{id:[0-9]+}` only matches numeric IDs. Routing is backed by [gorilla/mux](https://github.com/gorilla/mux), so its pattern syntax applies.
+
+### Query Parameters
+
+Read query parameters straight from the request:
+
+```go
+status := r.URL.Query().Get("status")
+```
+
+### Route Matching
+
+You never need to worry about declaration order. Copper sorts routes automatically: deeper paths match first, and literal segments beat parameters at the same depth. So `/rockets/featured` always wins over `/rockets/{id}`, and a catch-all like `/{path:.*}` matches last.
+
+### Registering Routers
+
+`copper scaffold:router` does this for you, but it's useful to know where routers live. The app's HTTP handler is assembled in `pkg/app/handler.go`:
+
+{% code title="pkg/app/handler.go" %}
+```go
+func NewHTTPHandler(p NewHTTPHandlerParams) http.Handler {
+	return chttp.NewHandler(chttp.NewHandlerParams{
+		Routers: []chttp.Router{
+			p.Rockets,
+		},
+		GlobalMiddlewares: []chttp.Middleware{
+			chttp.SetRequestIDInCtxMiddleware(),
+			p.RequestLoggerMW,
+		},
+		Logger: p.Logger,
+	})
 }
 ```
 {% endcode %}
+
+### Serving Under a Base Path
+
+To mount your entire app under a prefix, set `base_path` in config:
+
+```toml
+[chttp]
+base_path = "/admin"
+```
+
+Declare your route paths with the prefix included — Copper strips it at registration time.
+
+{% hint style="info" %}
+When `base_path` is set, routes that don't start with the prefix are skipped. Set `RegisterWithBasePath: true` on a route to have the prefix joined onto its path instead — Copper's static file routes use this.
+{% endhint %}
