@@ -49,6 +49,7 @@
 * [Background Work](digging-deeper/background-work.md)
 * [Testing](digging-deeper/testing.md)
 * [Deployment](digging-deeper/deployment.md)
+* [Docker](digging-deeper/docker.md)
 
 ## Reference
 

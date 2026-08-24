@@ -64,32 +64,7 @@ JSON logs with a level filter play well with log aggregators. To learn more, see
 
 ### Docker
 
-A minimal multi-stage build looks like this:
-
-{% code title="Dockerfile" %}
-```docker
-FROM golang:1.22 AS build
-RUN go install github.com/gocopper/cli/cmd/copper@latest
-# Needed only if your app has a web/ frontend
-RUN curl -fsSL https://bun.sh/install | bash && ln -s ~/.bun/bin/bun /usr/local/bin/bun
-WORKDIR /src
-COPY . .
-# Needed only if your app has a web/ frontend
-RUN cd web && bun install && bun run build
-RUN copper build --only=app,migrate
-
-FROM debian:stable-slim
-RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY --from=build /src/build/ ./build/
-COPY --from=build /src/config/ ./config/
-CMD ["./build/app.out", "-config", "config/prod.toml"]
-```
-{% endcode %}
-
-{% hint style="info" %}
-If you use the `sqlite3` storage, the binary depends on cgo, so you should build inside an image matching your runtime or switch the builder/runtime pair accordingly. Postgres and MySQL drivers are pure Go.
-{% endhint %}
+Copper apps containerize well, since the whole application is a single binary plus a config directory. To learn how to write a multi-stage Dockerfile with proper layer caching, see [Docker](docker.md).
 
 ### One-Off Overrides
 
