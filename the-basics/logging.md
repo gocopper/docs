@@ -1,10 +1,10 @@
 # Logging
 
-Copper provides `clogger` for structured, leveled logging. Inject `clogger.Logger` anywhere you need it — every scaffolded router and service already has one.
+Copper provides the `clogger` package for structured, leveled logging. You may inject `clogger.Logger` anywhere you need it, and every scaffolded router and service already has one.
 
-### Logging
+### Writing Logs
 
-There are four levels. `Debug` and `Info` take just a message; `Warn` and `Error` also take an error, which may be `nil`:
+There are four levels. `Debug` and `Info` take just a message, while `Warn` and `Error` also take an error, which may be `nil`:
 
 ```go
 logger.Info("Rocket launched")
@@ -12,7 +12,7 @@ logger.Warn("Telemetry delayed", nil)
 logger.Error("Failed to launch rocket", err)
 ```
 
-Add structured context with `WithTags`:
+You may add structured context with `WithTags`:
 
 ```go
 logger.WithTags(map[string]interface{}{
@@ -21,7 +21,7 @@ logger.WithTags(map[string]interface{}{
 }).Info("Launch scheduled")
 ```
 
-When you pass an error, tags from its entire [cerrors](error-handling.md) chain are merged into the log automatically — wrap errors well and your logs come pre-annotated:
+When you pass an error, tags from its entire [cerrors](error-handling.md) chain are merged into the log automatically, so if you wrap errors well, your logs arrive pre-annotated:
 
 ```
 2026/08/24 10:15:04 [ERROR] Failed to launch rocket where rocketId=falcon-9 because
@@ -31,7 +31,7 @@ When you pass an error, tags from its entire [cerrors](error-handling.md) chain 
 
 ### Configuration
 
-Configure the logger under the `[clogger]` section:
+You may configure the logger under the `[clogger]` section:
 
 ```toml
 [clogger]
@@ -47,15 +47,15 @@ level_filter = ["info", "warn", "error"]
 | `level_filter` | all levels | Which levels to log |
 | `redact_fields` | none | Tag fields to redact (JSON format only) |
 
-In JSON format, each log is a single object with `ts`, `level`, `msg`, `error`, and `tags` — ready for a log aggregator.
+In JSON format, each log is a single object with `ts`, `level`, `msg`, `error`, and `tags`, ready for a log aggregator.
 
 {% hint style="warning" %}
-`level_filter` is an allow-list, not a threshold. `level_filter = ["error"]` logs *only* errors — if you want warnings too, list both.
+`level_filter` is an allow-list, not a threshold. `level_filter = ["error"]` logs *only* errors. If you would like warnings as well, list both.
 {% endhint %}
 
 ### Redacting Sensitive Fields
 
-In JSON format, `redact_fields` replaces matching tag values with `"redacted"` — anywhere in the tag tree, including nested objects. Field names match loosely, so `redact_fields = ["email"]` also catches `user_email` and `emailAddress`.
+In JSON format, `redact_fields` replaces matching tag values with `"redacted"` anywhere in the tag tree, including nested objects. Field names match loosely, so `redact_fields = ["email"]` also catches `user_email` and `emailAddress`:
 
 ```toml
 [clogger]
@@ -69,7 +69,7 @@ Redaction only works with `format = "json"`. In plain format, setting `redact_fi
 
 ### Hooks
 
-To ship logs somewhere — an error tracker, a cloud logging service — implement `clogger.Hook`:
+If you would like to ship logs to an external service, such as an error tracker or a cloud logging platform, implement `clogger.Hook`:
 
 ```go
 type Hook interface {
@@ -77,7 +77,7 @@ type Hook interface {
 }
 ```
 
-Hooks run for every log that passes the level filter. Provide them as a `[]clogger.Hook` in your app's wire module:
+Hooks run for every log that passes the level filter. You may provide them as a `[]clogger.Hook` in your app's wire module:
 
 {% code title="pkg/app/logger.go" %}
 ```go

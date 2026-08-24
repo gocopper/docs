@@ -1,10 +1,10 @@
 # Testing
 
-Copper apps are plain Go, so testing is plain `go test`. The framework helps in two ways: every package's dependencies are explicit (so test doubles drop in naturally), and most Copper packages ship a `<pkg>test` sibling with ready-made test helpers.
+Copper applications are plain Go, so testing is plain `go test`. The framework helps in two ways: every package's dependencies are explicit, so test doubles drop in naturally, and most Copper packages ship a `<pkg>test` sibling with ready-made test helpers.
 
 ### Testing Handlers
 
-Since handlers are exported methods on a router you construct yourself, unit-test them directly with `httptest` — no server required:
+Since handlers are exported methods on a router you construct yourself, you may unit-test them directly with `httptest`, without starting a server:
 
 {% code title="pkg/rockets/router_test.go" %}
 ```go
@@ -29,10 +29,10 @@ func TestHandleLaunchRocket(t *testing.T) {
 {% endcode %}
 
 {% hint style="info" %}
-`mux.SetURLVars` (from `github.com/gorilla/mux`, Copper's router) injects path parameters when you call a handler directly, since no routing happened. Skip it for routes without `{params}`.
+`mux.SetURLVars` (from `github.com/gorilla/mux`, Copper's router) injects path parameters when you call a handler directly, since no routing happened. You may skip it for routes without `{params}`.
 {% endhint %}
 
-To exercise routing, middleware, and handlers together, build a real handler with `chttp.NewHandler` and serve it with `httptest.NewServer`.
+If you would like to exercise routing, middleware, and handlers together, build a real handler with `chttp.NewHandler` and serve it with `httptest.NewServer`.
 
 ### Test Helpers
 
@@ -40,7 +40,7 @@ Most helpers live in a `<pkg>test` sibling package; a few (like `clogger`'s and 
 
 | Helper | Use |
 | --- | --- |
-| `clogger.NewNoop()` | A logger that discards everything — the workhorse of test setup |
+| `clogger.NewNoop()` | A logger that discards everything; the workhorse of test setup |
 | `clogger.NewRecorder(&logs)` | Records logs into a slice so you can assert on them |
 | `chttptest.NewJSONReaderWriter(t)` / `NewHTMLReaderWriter(t)` | Ready-made reader/writers for router tests |
 | `chttptest.NewRouter(routes)` / `PingRoutes(t, routes)` | Wrap ad-hoc routes; assert every route responds |
@@ -48,7 +48,7 @@ Most helpers live in a `<pkg>test` sibling package; a few (like `clogger`'s and 
 | `clifecycletest.New()` | A lifecycle for tests, no signal handling |
 | `cmetrics.NewNoopMetrics()` | Metrics that go nowhere |
 
-Asserting on logs:
+To assert on your application's logs, record them with `clogger.NewRecorder`:
 
 ```go
 var logs []clogger.RecordedLog
@@ -65,7 +65,7 @@ require.Equal(t, clogger.LevelError, logs[0].Level)
 
 ### Mocking Your Own Packages
 
-Follow the same convention for your own services: define an interface in the package, and put a hand-written mock in a `<pkg>test` sibling so other packages can use it:
+You may follow the same convention for your own services. Define an interface in the package, and place a hand-written mock in a `<pkg>test` sibling so that other packages can use it:
 
 {% code title="pkg/rockets/rocketstest/svc.go" %}
 ```go
@@ -90,4 +90,4 @@ func (m *MockSvc) Launch(ctx context.Context, id string) (*rockets.Launch, error
 ```
 {% endcode %}
 
-The `var _ rockets.Svc = (*MockSvc)(nil)` line makes the compiler verify the mock stays in sync with the interface. Exported fields like `LaunchErr` let each test force the failure it needs.
+The `var _ rockets.Svc = (*MockSvc)(nil)` line asks the compiler to verify that the mock stays in sync with the interface, while exported fields like `LaunchErr` allow each test to force the failure it needs.

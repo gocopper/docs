@@ -1,26 +1,41 @@
 # Introduction
 
-Copper is a Go framework for building full-stack web apps on the **GRIP stack**:
+Copper is a batteries-included web framework for Go. It provides everything you need to build a complete web application, including an HTTP server, routing, dependency injection, configuration, logging, structured errors, and SQL queries with migrations, along with a CLI that scaffolds your project, rebuilds it as you work, and compiles the entire application into a single binary.
+
+At the same time, Copper stays out of your way. It relies on the standard library as much as possible, so handlers are plain `http.HandlerFunc`s and models are plain structs. There is no ORM and no reflection magic, and your business logic is never locked into the framework.
+
+### The GRIP Stack
+
+Copper is opinionated about one thing: the stack. It's built and optimized for **GRIP**:
 
 * **G**olang for your server, services, and data layer
 * **R**eact for your pages
-* **I**nertia to connect the two — server-side routing, no API client, no client-side router
+* **I**nertia to connect the two with server-side routing
 * **P**ostgres for your data
 
-One `copper create` gives you all four, wired together and ready to build on. One `copper build` compiles the whole thing — React bundle, templates, SQL migrations — into a single binary.
-
-Most importantly, Copper stays out of your way. It relies on the standard library as much as possible — handlers are plain `http.HandlerFunc`s, models are plain structs, and there's no ORM, no reflection magic, and no framework lock-in on your business logic.
+GRIP is a stack rather than a product, and you could assemble it by hand. Copper is the fastest way to build it: a single `copper create` gives you all four pieces, wired together and ready to build on. Of course, every piece is swappable. You may build [JSON APIs](http/json.md) with no frontend at all, render classic [Go templates](http/html-views.md), or use SQLite or MySQL instead of Postgres.
 
 ### Why Copper?
 
-* **The full stack, one framework.** Routing, dependency injection, config, logging, structured errors, SQL and migrations, Vite-powered React with HMR — without assembling a dozen libraries first.
-* **No API layer to maintain.** With [Inertia](frontend/inertia.md), your Go routers render React pages directly and pass props like template data. You build a React app without writing an API client, a REST layer, or a client router.
-* **Idiomatic Go.** You write regular handlers, structs, and interfaces. Copper wires them together with [google/wire](https://github.com/google/wire) — compile-time dependency injection, no runtime container.
-* **One binary.** Frontend assets, templates, and migrations compile into a single executable. Deploying is copying one file.
+#### A Complete Framework
 
-### A taste of GRIP
+Routing, dependency injection, configuration, logging, structured errors, SQL migrations, and a Vite-powered React frontend with hot module replacement are all included, so you can start building features instead of assembling libraries.
 
-A page in a Copper app is a Go handler and a React component. The handler loads data and renders the component with props:
+#### No API Layer to Maintain
+
+With [Inertia](frontend/inertia.md), your Go routers render React pages directly and pass props the same way you would pass template data. You get a modern React frontend without writing an API client, a REST layer, or a client-side router.
+
+#### Idiomatic Go
+
+You write regular handlers, structs, and interfaces, and Copper wires them together with [google/wire](https://github.com/google/wire). Dependency injection happens at compile time, so there is no runtime container to configure or debug.
+
+#### A Single Binary
+
+Frontend assets, templates, and migrations are all compiled into one executable, so deploying is copying one file.
+
+### A Taste of Copper
+
+A page in a Copper application is a Go handler and a React component. The handler loads data and renders the component with props:
 
 {% code title="pkg/rockets/router.go" %}
 ```go
@@ -60,10 +75,8 @@ export default function Fleet({ rockets }: { rockets: Rocket[] }) {
 ```
 {% endcode %}
 
-No fetch calls, no serialization layer, no route duplication — the server decides what to render and what data it gets.
+There is no fetch call, serialization layer, or duplicated routing to maintain, since the server decides what to render and which data it receives.
 
-GRIP is the default and the happy path, but every piece is swappable: build [JSON APIs](http/json.md) with no frontend, render classic [Go templates](http/html-views.md), or use SQLite or MySQL instead of Postgres.
+### Next Steps
 
-### Next steps
-
-Head to [Installation](getting-started/installation.md) to install the Copper CLI, then [create your first project](getting-started/create-project.md) — or jump straight into the [tutorial](getting-started/tutorial.md) to build a GRIP app end to end.
+To get started, [install the Copper CLI](getting-started/installation.md) and [create your first project](getting-started/create-project.md). If you would like to see everything working together, the [tutorial](getting-started/tutorial.md) walks through building your first application end to end. We can't wait to see what you build.

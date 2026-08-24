@@ -1,9 +1,9 @@
 # HTML Views
 
-Copper renders server-side HTML with Go templates — layouts, pages, and partials, all embedded into your binary.
+Copper renders server-side HTML using Go templates. Layouts, pages, and partials are all embedded into your binary.
 
 {% hint style="info" %}
-New projects default to a React frontend with Inertia — see [Frontend](../frontend/overview.md). This page covers classic server-rendered Go templates, a great fit for simpler apps and HTMX-style interactivity.
+New projects default to a React frontend with Inertia; see [Frontend](../frontend/overview.md). This page covers classic server-rendered Go templates, which are a great fit for simpler apps and HTMX-style interactivity.
 {% endhint %}
 
 ### Template Directory
@@ -48,7 +48,7 @@ A layout defines the shell and renders the page inside it:
 
 ### Rendering Pages
 
-`chttp.HTMLReaderWriter` writes HTML responses. Inject it into your router and call `WriteHTML`:
+Copper provides `chttp.HTMLReaderWriter` for writing HTML responses. Inject it into your router and call `WriteHTML`:
 
 ```go
 type NewRouterParams struct {
@@ -73,13 +73,13 @@ func (ro *Router) HandleRocketPage(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-`LayoutTemplate` defaults to `main.html` and `StatusCode` to `200` — set either explicitly when you need to. On errors, `WriteHTML` picks a default page for you: `internal-error.html` for 500s and `not-found.html` for 404s.
+`LayoutTemplate` defaults to `main.html` and `StatusCode` to `200`; you may set either explicitly when needed. On errors, an appropriate page will automatically be chosen for you: `internal-error.html` for 500s and `not-found.html` for 404s.
 
 ### Template Functions
 
-Every template has the full [Sprig](https://masterminds.github.io/sprig/) function library available — `upper`, `date`, `mustToRawJson`, and friends.
+Every template has the full [Sprig](https://masterminds.github.io/sprig/) function library available, including `upper`, `date`, and `mustToRawJson`.
 
-You can add your own functions with `chttp.HTMLRenderFunc`. Render funcs receive the current request, so they can expose per-request state like the signed-in user:
+You may add your own functions using `chttp.HTMLRenderFunc`. Since render funcs receive the current request, they can expose per-request state such as the signed-in user:
 
 {% code title="web/wire.go" %}
 ```go
@@ -112,7 +112,7 @@ Partials in `web/src/partials` are reusable fragments. Render one inside any tem
 {{ end }}
 ```
 
-Or write one directly as a response — perfect for [HTMX](https://htmx.org)-style updates that swap a fragment into the page:
+You may also write a partial directly as a response, which works well for [HTMX](https://htmx.org)-style updates that swap a fragment into the page:
 
 ```go
 func (ro *Router) HandleRocketStatus(w http.ResponseWriter, r *http.Request) {
@@ -131,11 +131,11 @@ func (ro *Router) HandleRocketStatus(w http.ResponseWriter, r *http.Request) {
 
 ### Static Assets
 
-Files in `web/public` are served under `/static/` — `web/public/logo.svg` is available at `/static/logo.svg`. In production they're embedded in the binary; in dev mode they're read from disk.
+Files in `web/public` are served under `/static/`. For example, `web/public/logo.svg` is available at `/static/logo.svg`. In production these files are embedded into your binary, while in development they are read from disk.
 
 ### Local Development
 
-Two config flags make template development pleasant. Both are enabled in `config/dev.toml` on new projects:
+Two config flags make template development pleasant, and both are enabled in `config/dev.toml` for new projects:
 
 ```toml
 [chttp]
@@ -145,7 +145,7 @@ render_html_error = true  # show the actual error in the browser instead of a bl
 
 ### Single-Page Apps
 
-If your frontend handles its own routing, let every unmatched GET render `index.html`:
+If your frontend handles its own routing, you may configure every unmatched GET request to render `index.html`:
 
 ```toml
 [chttp]
@@ -154,4 +154,4 @@ enable_single_page_routing = true
 
 ### API-Only Apps
 
-No HTML at all? Use `chttp.WireModuleEmptyHTML` in place of HTML/static dir bindings — it satisfies wire with empty stand-ins. Projects created with `-frontend=none` come this way.
+If your application doesn't serve HTML at all, use `chttp.WireModuleEmptyHTML` in place of the HTML and static dir bindings; it satisfies wire with empty stand-ins. Projects created with `-frontend=none` are configured this way.

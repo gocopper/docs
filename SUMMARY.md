@@ -9,13 +9,16 @@
 * [Tutorial: Your First App](getting-started/tutorial.md)
 * [Directory Structure](getting-started/directory-structure.md)
 
+## The Basics
+
+* [Configuration](the-basics/configuration.md)
+* [Error Handling](the-basics/error-handling.md)
+* [Logging](the-basics/logging.md)
+
 ## Architecture
 
 * [App Lifecycle](architecture/app-lifecycle.md)
 * [Dependency Injection](architecture/dependency-injection.md)
-* [Configuration](architecture/configuration.md)
-* [Error Handling](architecture/error-handling.md)
-* [Logging](architecture/logging.md)
 
 ## HTTP
 
@@ -26,6 +29,7 @@
 
 ## Database
 
+* [Models](database/models.md)
 * [Queries](database/queries.md)
 * [Transactions](database/transactions.md)
 * [Migrations](database/migrations.md)

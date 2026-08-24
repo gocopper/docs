@@ -1,6 +1,6 @@
 # Routing
 
-In Copper, each package that serves HTTP defines a **router** — a struct with a `Routes()` method that declares its routes. All routers are collected into a single handler when the app starts.
+In Copper, each package that serves HTTP defines a **router**, which is any type that implements a single-method interface:
 
 ```go
 type Router interface {
@@ -8,9 +8,11 @@ type Router interface {
 }
 ```
 
+When the app starts, Copper collects every router into a single handler.
+
 ### Defining Routes
 
-Scaffold a router into any package with the CLI:
+You may scaffold a router into any package using the CLI:
 
 ```
 copper scaffold:router rockets
@@ -49,11 +51,11 @@ func (ro *Router) Routes() []chttp.Route {
 ```
 {% endcode %}
 
-Handlers are plain `http.HandlerFunc`s. Add whatever your handlers need — services, `*chttp.JSONReaderWriter`, config — as fields on `NewRouterParams`, and wire injects them.
+Handlers are plain `http.HandlerFunc`s. Anything your handlers need, such as services, a `*chttp.JSONReaderWriter`, or config, may be added as a field on `NewRouterParams`, and wire will inject it for you.
 
 ### Path Parameters
 
-Declare parameters in the path with `{name}` and read them with `chttp.URLParams`:
+Parameters are declared in the path with `{name}` and read using `chttp.URLParams`:
 
 ```go
 func (ro *Router) HandleGetRocket(w http.ResponseWriter, r *http.Request) {
@@ -66,11 +68,11 @@ func (ro *Router) HandleGetRocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Paths support regex constraints too — `{id:[0-9]+}` only matches numeric IDs. Routing is backed by [gorilla/mux](https://github.com/gorilla/mux), so its pattern syntax applies.
+You may also constrain a parameter with a regular expression; for example, `{id:[0-9]+}` only matches numeric IDs. Since routing is backed by [gorilla/mux](https://github.com/gorilla/mux), its full pattern syntax is available.
 
 ### Query Parameters
 
-Read query parameters straight from the request:
+Query parameters may be read directly from the request:
 
 ```go
 status := r.URL.Query().Get("status")
@@ -78,11 +80,11 @@ status := r.URL.Query().Get("status")
 
 ### Route Matching
 
-You never need to worry about declaration order. Copper sorts routes automatically: deeper paths match first, and literal segments beat parameters at the same depth. So `/rockets/featured` always wins over `/rockets/{id}`, and a catch-all like `/{path:.*}` matches last.
+You never need to worry about the order in which routes are declared. Copper will automatically sort them so that deeper paths match first and literal segments take priority over parameters at the same depth. For example, `/rockets/featured` always wins over `/rockets/{id}`, while a catch-all such as `/{path:.*}` matches last.
 
 ### Registering Routers
 
-`copper scaffold:router` does this for you, but it's useful to know where routers live. The app's HTTP handler is assembled in `pkg/app/handler.go`:
+`copper scaffold:router` handles this for you, but it is useful to know where routers live. The app's HTTP handler is assembled in `pkg/app/handler.go`:
 
 {% code title="pkg/app/handler.go" %}
 ```go
@@ -103,15 +105,15 @@ func NewHTTPHandler(p NewHTTPHandlerParams) http.Handler {
 
 ### Serving Under a Base Path
 
-To mount your entire app under a prefix, set `base_path` in config:
+If you would like to mount your entire app under a prefix, you may set `base_path` in your config:
 
 ```toml
 [chttp]
 base_path = "/admin"
 ```
 
-Declare your route paths with the prefix included — Copper strips it at registration time.
+Declare your route paths with the prefix included; Copper strips it at registration time.
 
 {% hint style="info" %}
-When `base_path` is set, routes that don't start with the prefix are skipped. Set `RegisterWithBasePath: true` on a route to have the prefix joined onto its path instead — Copper's static file routes use this.
+When `base_path` is set, routes that don't start with the prefix are skipped. You may set `RegisterWithBasePath: true` on a route to have the prefix joined onto its path instead, which is how Copper's static file routes work.
 {% endhint %}

@@ -1,6 +1,6 @@
 # JSON APIs
 
-`chttp.JSONReaderWriter` reads, validates, and writes JSON. Add it to your router's params and wire injects it:
+Copper provides `chttp.JSONReaderWriter` to read, validate, and write JSON. Add it to your router's params and wire will inject it for you:
 
 ```go
 type NewRouterParams struct {
@@ -11,12 +11,12 @@ type NewRouterParams struct {
 ```
 
 {% hint style="info" %}
-`copper scaffold:router` generates a router with just `Logger` — add the `RW` field yourself when the router serves JSON.
+`copper scaffold:router` generates a router with only a `Logger`. Add the `RW` field yourself when your router serves JSON.
 {% endhint %}
 
 ### Reading JSON
 
-`ReadJSON` decodes the request body into a struct. If the body is empty, malformed, or fails validation, it writes a `400 Bad Request` response for you and returns `false` — so handlers bail out with a single line:
+`ReadJSON` decodes the request body into a struct. If the body is empty, malformed, or fails validation, the `400 Bad Request` response will automatically be written for you and `ReadJSON` returns `false`, so your handler only needs to return:
 
 ```go
 func (ro *Router) HandleLaunchRocket(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +45,7 @@ var body struct {
 }
 ```
 
-For domain types, register a custom validator once and use it like any other tag:
+For your own domain types, you may register a custom validator once and use it like any other tag:
 
 ```go
 func init() {
@@ -60,7 +60,7 @@ func init() {
 Pad Launchpad `json:"pad" valid:"required,launchpad"`
 ```
 
-Rules that span multiple fields don't fit in tags — check them at the top of the handler and respond early:
+Of course, some rules span multiple fields and don't fit in tags. You may check these at the top of your handler and respond early:
 
 ```go
 if body.Mode == "orbital" && body.Payload == nil {
@@ -74,7 +74,7 @@ if body.Mode == "orbital" && body.Payload == nil {
 
 ### Writing JSON
 
-`WriteJSON` marshals your data and sets the `Content-Type` header. Status code defaults to `200 OK`:
+`WriteJSON` marshals your data and sets the `Content-Type` header. The status code defaults to `200 OK`:
 
 ```go
 ro.rw.WriteJSON(w, chttp.WriteJSONParams{Data: launch})
@@ -85,9 +85,9 @@ ro.rw.WriteJSON(w, chttp.WriteJSONParams{
 })
 ```
 
-If `Data` is an `error`, it's encoded as `{"error": "<message>"}` — handy for 4xx responses.
+If `Data` is an `error`, it will be encoded as `{"error": "<message>"}`, which is convenient for 4xx responses.
 
-For a bare `401`, there's a shorthand:
+For a bare `401`, you may use the `Unauthorized` shorthand:
 
 ```go
 ro.rw.Unauthorized(w)
@@ -95,7 +95,7 @@ ro.rw.Unauthorized(w)
 
 ### Putting It Together
 
-A complete handler: read and validate the body, call the service, map known errors to status codes, and respond.
+Let's put it all together in a complete handler that reads and validates the body, calls the service, maps known errors to status codes, and responds:
 
 ```go
 func (ro *Router) HandleLaunchRocket(w http.ResponseWriter, r *http.Request) {
@@ -138,4 +138,4 @@ func (ro *Router) HandleLaunchRocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Sentinel errors like `ErrRocketNotFound` are declared in the service package with `errors.New` — see [Error Handling](../architecture/error-handling.md).
+Sentinel errors like `ErrRocketNotFound` are declared in the service package with `errors.New`. To learn more, see [Error Handling](../the-basics/error-handling.md).

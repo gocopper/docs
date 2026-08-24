@@ -4,7 +4,7 @@ Copper's `cmetrics` package provides Prometheus metrics with a declare-then-use 
 
 ### Declaring Metrics
 
-Provide a `*cmetrics.Registry` listing your app's metrics, and add `cmetrics.WireModule` to wire it up:
+To declare your application's metrics, provide a `*cmetrics.Registry` and add `cmetrics.WireModule` to your wire set:
 
 {% code title="pkg/app/metrics.go" %}
 ```go
@@ -21,11 +21,11 @@ func MetricsRegistry() *cmetrics.Registry {
 ```
 {% endcode %}
 
-Projects scaffolded with `copper create` already have this file and the wiring in place — just add your metrics to the registry.
+Projects scaffolded with `copper create` already include this file and the wiring, so you only need to add your metrics to the registry.
 
 ### Emitting Metrics
 
-Inject `cmetrics.Metrics` and emit by name:
+To emit a metric, inject `cmetrics.Metrics` and reference the metric by name:
 
 ```go
 s.metrics.CounterInc("rocket_launches_total", map[string]string{"status": "success"})
@@ -34,21 +34,21 @@ s.metrics.HistogramObserve("launch_duration_seconds", map[string]string{"rocket"
 ```
 
 {% hint style="info" %}
-Emitting an unregistered metric name (or a mismatched label set) logs a warning and does nothing — it never panics or errors.
+Emitting an unregistered metric name (or a mismatched label set) logs a warning and does nothing; it will never panic or return an error.
 {% endhint %}
 
-### HTTP Metrics for Free
+### Built-in HTTP Metrics
 
-Every registry automatically includes two built-in metrics, emitted by `chttp.RequestLoggerMiddleware` (wired in by default):
+Every registry automatically includes two built-in metrics, which are emitted by `chttp.RequestLoggerMiddleware` (wired in by default):
 
 * `http_requests_total{status_code, path}`
 * `http_request_duration_seconds{status_code, path}`
 
-The `path` label is the route template (`/api/rockets/{id}`), not the raw URL, so cardinality stays sane.
+The `path` label is the route template (`/api/rockets/{id}`) rather than the raw URL, so cardinality stays manageable.
 
-### Exposing /metrics
+### Exposing the Metrics Endpoint
 
-Add `cprometheus.WireModule`, register `*cprometheus.Router` in your handler, and enable the endpoint in config:
+To expose your metrics over HTTP, add `cprometheus.WireModule`, register `*cprometheus.Router` in your handler, and enable the endpoint in your config:
 
 ```toml
 [cprometheus]
@@ -56,4 +56,4 @@ http_enabled = true
 http_path = "/internal/metrics" # default
 ```
 
-The endpoint is disabled by default, so enable it only in the environments your Prometheus scrapes.
+The endpoint is disabled by default, so you may enable it only in the environments that Prometheus scrapes.

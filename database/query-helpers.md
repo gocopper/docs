@@ -1,8 +1,8 @@
 # Query Helpers
 
-Hand-writing column lists gets old fast — and they drift out of sync with your models. The `csql/qb` package derives SQL fragments from your models' `db:` tags, so a query stays correct when the struct changes.
+Hand-written column lists are tedious to maintain and tend to drift out of sync with your models. The `csql/qb` package derives SQL fragments from your models' `db:` tags, so your queries stay correct as the struct changes.
 
-Given this model:
+Throughout this page, let's assume we have the following model:
 
 ```go
 type Rocket struct {
@@ -31,7 +31,7 @@ This renders `INSERT INTO rockets (id, created_at, name, fuel) VALUES (?, ?, ?, 
 
 ### Selects
 
-`qb.Columns` works on a zero value too — handy for SELECTs:
+`qb.Columns` also works on a zero value, which is handy for SELECT statements:
 
 ```go
 func (q *Queries) GetRocket(ctx context.Context, id string) (*Rocket, error) {
@@ -48,11 +48,11 @@ func (q *Queries) GetRocket(ctx context.Context, id string) (*Rocket, error) {
 }
 ```
 
-Pass an alias for joined queries: `qb.Columns(Rocket{}, "r")` renders `r.id, r.created_at, r.name, r.fuel`.
+For joined queries, you may pass a table alias; `qb.Columns(Rocket{}, "r")` renders `r.id, r.created_at, r.name, r.fuel`.
 
 ### Updates and `readonly`
 
-`qb.SetColumns` and `qb.SetValues` render `SET` clauses — and this is where the `,readonly` tag modifier earns its keep. Columns marked `readonly` (like `id` and `created_at`) are **included in inserts but excluded from updates**:
+`qb.SetColumns` and `qb.SetValues` render `SET` clauses, and this is where the `,readonly` tag modifier earns its keep. Columns marked `readonly`, such as `id` and `created_at`, are included in inserts but excluded from updates:
 
 ```go
 func (q *Queries) UpdateRocket(ctx context.Context, rocket Rocket) error {
@@ -63,7 +63,7 @@ func (q *Queries) UpdateRocket(ctx context.Context, rocket Rocket) error {
 }
 ```
 
-This renders `UPDATE rockets SET name = ?, fuel = ? WHERE id = ?` — the readonly columns never appear.
+This renders `UPDATE rockets SET name = ?, fuel = ? WHERE id = ?`. The readonly columns never appear.
 
 ### Upserts
 
@@ -77,8 +77,4 @@ query := fmt.Sprintf(
 _, err := q.querier.Exec(ctx, query, qb.ValuesAndSetValues(rocket)...)
 ```
 
-### Tag Rules
-
-* Fields without a `db:` tag, tagged `db:"-"`, or unexported are skipped.
-* Embedded structs are flattened — their tagged fields are included recursively.
-* `db:"col,readonly"` includes the column in `Columns`/`Values`/`ValuePlaceholders` but excludes it from `SetColumns`/`SetValues`.
+All of the functions above follow the same tag rules: untagged, `db:"-"`, and unexported fields are skipped, while embedded structs are flattened recursively. To learn more, see [Models](models.md).

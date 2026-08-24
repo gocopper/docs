@@ -1,6 +1,6 @@
 # App Lifecycle
 
-Every Copper binary starts the same way: create the app, then hand it something to run.
+Every Copper binary starts the same way: you create the app, then hand it something to run. Let's look at the `main.go` from a generated project:
 
 {% code title="cmd/app/main.go" %}
 ```go
@@ -17,7 +17,7 @@ func main() {
 ```
 {% endcode %}
 
-`copper.New()` builds the **app container** — it parses command-line flags, loads config, and sets up the logger and lifecycle:
+`copper.New()` builds the **app container**, which parses command-line flags, loads config, and sets up the logger and lifecycle:
 
 ```go
 type App struct {
@@ -37,7 +37,7 @@ type Runner interface {
 }
 ```
 
-`chttp.Server` and `csql.Migrator` both implement it, and so can your own types — a job worker, a queue consumer, a one-off script.
+`chttp.Server` and `csql.Migrator` both implement it, and you are free to implement it with your own types, such as a job worker, a queue consumer, or a one-off script.
 
 ### Run vs. Start
 
@@ -46,9 +46,9 @@ type Runner interface {
 
 If any runner returns an error, the app logs it and exits with code 1.
 
-### Cleanup with OnStop
+### Registering Cleanup with OnStop
 
-Register cleanup work — closing a database, flushing a client — with `OnStop`. Copper runs these during shutdown, each with a deadline context:
+You may register cleanup work, such as closing a database connection or flushing a client, using `OnStop`. Copper will run these functions during shutdown, each with a deadline context:
 
 ```go
 func NewClient(lc *clifecycle.Lifecycle) (*Client, error) {
@@ -65,9 +65,9 @@ func NewClient(lc *clifecycle.Lifecycle) (*Client, error) {
 }
 ```
 
-### Background Goroutines with Go
+### Running Background Goroutines
 
-Never use a bare `go` statement for long-running work — the app can't wait for it during shutdown. Use `Lifecycle.Go` instead. Goroutines started this way are tracked, awaited on shutdown, and panic-recovered (a panic is logged with its stack trace instead of crashing the app).
+You should not use a bare `go` statement for long-running work, since the app has no way to wait for it during shutdown. Instead, use `Lifecycle.Go`. Goroutines started this way are tracked, awaited on shutdown, and recovered from panics, so a panic is logged with its stack trace instead of crashing the app:
 
 ```go
 lc.Go(func(ctx context.Context) {
@@ -82,8 +82,8 @@ lc.Go(func(ctx context.Context) {
 
 Shutdown happens in two phases, which is what makes it graceful:
 
-1. **`Lifecycle.Shutdown()`** — a channel that closes when shutdown *begins*. Loops should select on it to exit.
-2. **`Lifecycle.Context()`** — a context that stays valid *during* shutdown so in-flight work can finish. It's only canceled at the very end.
+1. **`Lifecycle.Shutdown()`** is a channel that closes when shutdown *begins*. Loops should select on it to exit.
+2. **`Lifecycle.Context()`** is a context that stays valid *during* shutdown so that in-flight work can finish. It is only canceled at the very end.
 
 A long-running worker uses both:
 

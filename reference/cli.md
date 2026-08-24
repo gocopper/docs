@@ -23,7 +23,7 @@ With the default stack you get a React + Inertia + Vite frontend and a Postgres-
 copper run [target] [-migrate] [-web] [-watch]
 ```
 
-Builds and runs a target from `cmd/` — `app` by default. On the first run it also runs database migrations and starts the Vite dev server.
+Builds and runs a target from `cmd/`, defaulting to `app`. On the first run, it also runs database migrations and starts the Vite dev server.
 
 | Flag       | Default                          | Description                                  |
 | ---------- | -------------------------------- | -------------------------------------------- |
@@ -35,7 +35,7 @@ Builds and runs a target from `cmd/` — `app` by default. On the first run it a
 `-migrate` only exists in projects with a `cmd/migrate` target, and `-web` only in projects with a `web/` frontend.
 {% endhint %}
 
-With `-watch`, Copper watches `.go` files under `pkg/` (and `web/wire.go`), debounces changes, then rebuilds and restarts the target — with desktop notifications on build success and failure.
+With `-watch`, Copper watches `.go` files under `pkg/` (and `web/wire.go`), debounces changes, then rebuilds and restarts the target, sending desktop notifications on build success and failure.
 
 ```
 copper run              # runs app with migrations and web
@@ -49,7 +49,7 @@ copper run app -web=false
 copper build [--only=<targets>]
 ```
 
-Builds every binary under `cmd/` into `./build/<target>.out`. If the project has a frontend, it copies the static assets from `web/public` and embeds the frontend's production build output (`web/build`) into the binary — run the frontend build itself (`npm run build` in `web/`) beforehand. Use `--only` to build specific targets:
+Builds every binary under `cmd/` into `./build/<target>.out`. If the project has a frontend, it copies the static assets from `web/public` and embeds the frontend's production build output (`web/build`) into the binary. Note that you should run the frontend build itself (`npm run build` in `web/`) beforehand. You may use `--only` to build specific targets:
 
 ```
 copper build --only=app,migrate

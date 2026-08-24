@@ -1,6 +1,6 @@
 # Middleware
 
-Middleware wraps your handlers to run code before or after them — authentication, logging, transactions. In Copper, a middleware is anything that implements a single-method interface:
+Middleware wraps your handlers to run code before or after them, which is a natural home for concerns like authentication, logging, and transactions. In Copper, a middleware is anything that implements a single-method interface:
 
 ```go
 type Middleware interface {
@@ -10,7 +10,7 @@ type Middleware interface {
 
 ### Writing Middleware
 
-A middleware is usually a struct so its dependencies can be injected by wire. Here's one that protects internal routes with a bearer token:
+A middleware is typically a struct so that its dependencies can be injected by wire. For example, the following middleware protects internal routes with a bearer token:
 
 {% code title="pkg/rockets/middleware.go" %}
 ```go
@@ -41,7 +41,7 @@ func (mw *AuthMiddleware) Handle(next http.Handler) http.Handler {
 ```
 {% endcode %}
 
-For one-off middleware without dependencies, wrap a plain func with `chttp.HandleMiddleware`:
+For simple middleware without dependencies, you may wrap a plain function with `chttp.HandleMiddleware`:
 
 ```go
 var noCacheMW = chttp.HandleMiddleware(func(next http.Handler) http.Handler {
@@ -54,7 +54,7 @@ var noCacheMW = chttp.HandleMiddleware(func(next http.Handler) http.Handler {
 
 ### Registering Middleware
 
-Attach middleware to a single route with the `Middlewares` field:
+You may attach middleware to a single route using the `Middlewares` field:
 
 ```go
 {
@@ -65,7 +65,7 @@ Attach middleware to a single route with the `Middlewares` field:
 }
 ```
 
-Or run it on every request by adding it to `GlobalMiddlewares` in `pkg/app/handler.go`:
+To run middleware on every request, add it to `GlobalMiddlewares` in `pkg/app/handler.go`:
 
 {% code title="pkg/app/handler.go" %}
 ```go
@@ -77,16 +77,16 @@ GlobalMiddlewares: []chttp.Middleware{
 ```
 {% endcode %}
 
-Middleware runs in the order it's listed — the first entry sees the request first. Global middleware always runs before route middleware.
+Middleware runs in the order it is listed, so the first entry sees the request first. Global middleware always runs before route middleware.
 
 ### Built-in Middleware
 
 Copper ships the middleware most apps need, already wired into new projects:
 
-* **`chttp.SetRequestIDInCtxMiddleware()`** puts a unique request ID in the context. Read it anywhere with `chttp.GetRequestID(ctx)`.
-* **`chttp.RequestLoggerMiddleware`** logs every request's method, path, status code, and duration — and records the built-in `http_requests_total` and `http_request_duration_seconds` Prometheus metrics. See [Metrics](../digging-deeper/metrics.md).
+* **`chttp.SetRequestIDInCtxMiddleware()`** puts a unique request ID in the context. You may read it anywhere with `chttp.GetRequestID(ctx)`.
+* **`chttp.RequestLoggerMiddleware`** logs every request's method, path, status code, and duration, and also records the built-in `http_requests_total` and `http_request_duration_seconds` Prometheus metrics. See [Metrics](../digging-deeper/metrics.md).
 * **`csql.TxMiddleware`** wraps mutating requests in a database transaction that commits or rolls back based on the response status. See [Transactions](../database/transactions.md).
 
 {% hint style="info" %}
-Panic recovery is built into the handler itself, not a middleware you register. A panicking handler is logged with its stack trace and the client gets a `500` — you never need to add this yourself.
+Panic recovery is built into the handler itself, so there is no recovery middleware to register. A panicking handler is logged with its stack trace and the client receives a `500`; you never need to add this yourself.
 {% endhint %}

@@ -1,8 +1,10 @@
 # Deployment
 
-A Copper app deploys as a single binary — templates, static assets, and migrations are all embedded at build time.
+A Copper application deploys as a single binary, with templates, static assets, and migrations embedded at build time.
 
 ### Building
+
+To compile your application for production, run the `build` command:
 
 ```
 copper build
@@ -15,13 +17,13 @@ build/app.out
 build/migrate.out
 ```
 
-If your app has a `web/` frontend, run its production build first — `copper build` embeds the build output but does not run the frontend build itself:
+If your application has a `web/` frontend, you should run its production build first, since `copper build` embeds the build output but does not run the frontend build itself:
 
 ```
 cd web && bun run build
 ```
 
-Use `--only` to build specific targets:
+You may use the `--only` flag to build specific targets:
 
 ```
 copper build --only=app,migrate
@@ -36,11 +38,11 @@ Run migrations first, then start the app with your production config:
 ./build/app.out -config config/prod.toml
 ```
 
-Copper shuts down gracefully on `SIGINT`/`SIGTERM`: in-flight requests finish, background goroutines are waited on, and cleanup hooks run — with a 30-second limit. Point your process manager's stop signal at `SIGTERM` and give it at least that long.
+Copper shuts down gracefully on `SIGINT` and `SIGTERM`: in-flight requests finish, background goroutines are waited on, and cleanup hooks run, all within a 30-second limit. You should point your process manager's stop signal at `SIGTERM` and allow at least that long.
 
-### Production Config
+### Production Configuration
 
-Keep `config/prod.toml` free of secrets — config files are templates, so pull secrets from the environment or a secrets manager at startup:
+You should keep `config/prod.toml` free of secrets. Since config files are templates, you may pull secrets from the environment or a secrets manager at startup:
 
 {% code title="config/prod.toml" %}
 ```toml
@@ -58,11 +60,11 @@ level_filter = ["info", "warn", "error"]
 ```
 {% endcode %}
 
-JSON logs with a level filter play well with log aggregators. See [Configuration](../architecture/configuration.md) and [Logging](../architecture/logging.md).
+JSON logs with a level filter play well with log aggregators. To learn more, see [Configuration](../the-basics/configuration.md) and [Logging](../the-basics/logging.md).
 
 ### Docker
 
-A minimal multi-stage build:
+A minimal multi-stage build looks like this:
 
 {% code title="Dockerfile" %}
 ```docker
@@ -86,12 +88,12 @@ CMD ["./build/app.out", "-config", "config/prod.toml"]
 {% endcode %}
 
 {% hint style="info" %}
-If you use the `sqlite3` storage, the binary depends on cgo — build inside an image matching your runtime, or switch the builder/runtime pair accordingly. Postgres and MySQL drivers are pure Go.
+If you use the `sqlite3` storage, the binary depends on cgo, so you should build inside an image matching your runtime or switch the builder/runtime pair accordingly. Postgres and MySQL drivers are pure Go.
 {% endhint %}
 
 ### One-Off Overrides
 
-Any config value can be overridden at the command line without editing files:
+You may override any config value at the command line without editing files:
 
 ```
 ./build/app.out -config config/prod.toml -set "chttp.port=8080"

@@ -1,10 +1,10 @@
 # Queries
 
-Copper's `csql` package gives you a thin, productive layer over `database/sql` — parameterized queries scanned into plain structs, with no ORM in between.
+Copper's `csql` package provides a thin, productive layer over `database/sql`. Queries are parameterized and scanned into plain structs, so there is no ORM to learn and no query language beyond SQL itself.
 
 ### The Queries Struct
 
-Each package that talks to the database keeps its queries in a `Queries` struct. Scaffold one with:
+Each package that talks to the database keeps its queries in a `Queries` struct. You may scaffold one using the CLI:
 
 ```
 copper scaffold:queries rockets
@@ -26,7 +26,7 @@ type Queries struct {
 
 ### Models
 
-Models are plain structs. Map columns with `db:` tags:
+Rows are scanned into plain structs whose `db:` tags map columns to fields. The examples on this page use the following model; to learn more about defining models, tag rules, and custom column types, see [Models](models.md):
 
 {% code title="pkg/rockets/models.go" %}
 ```go
@@ -40,11 +40,9 @@ type Rocket struct {
 ```
 {% endcode %}
 
-The `,readonly` modifier marks columns that are written once and never updated — see [Query Helpers](query-helpers.md) for how it pays off.
-
 ### Reading Rows
 
-Use `Get` to scan a single row and `Select` to scan many:
+The `Get` method scans a single row into a struct, while `Select` scans multiple rows into a slice:
 
 ```go
 func (q *Queries) GetRocket(ctx context.Context, id string) (*Rocket, error) {
@@ -73,7 +71,7 @@ func (q *Queries) ListRockets(ctx context.Context) ([]Rocket, error) {
 ```
 
 {% hint style="info" %}
-**Always use `?` placeholders** — regardless of your database. Copper rebinds them to the dialect's native style (`$1` for Postgres) before executing.
+You should always write `?` placeholders, regardless of your database. Copper will automatically rebind them to your dialect's native style, such as `$1` for Postgres, before executing the query.
 {% endhint %}
 
 ### Writing Rows
@@ -103,7 +101,7 @@ func (q *Queries) RefuelRocket(ctx context.Context, id string, fuel int64) error
 
 ### Handling Missing Rows
 
-`Get` returns `sql.ErrNoRows` when nothing matches. A common pattern is to alias it as a package sentinel so callers don't import `database/sql`:
+`Get` returns `sql.ErrNoRows` when nothing matches. It is common to alias it as a package sentinel so that callers do not need to import `database/sql`:
 
 {% code title="pkg/rockets/models.go" %}
 ```go
@@ -129,9 +127,9 @@ err := q.querier.WithIn().Select(ctx, &rockets,
 	"SELECT * FROM rockets WHERE id IN (?)", []string{"falcon", "artemis"})
 ```
 
-The single `?` expands into one placeholder per element.
+Copper expands the single `?` into one placeholder per element of the slice.
 
-### Connection & Drivers
+### Connections and Drivers
 
 Copper opens the connection from your config and closes it on shutdown:
 
@@ -143,7 +141,7 @@ dsn = "postgresql://postgres:dev@127.0.0.1/postgres?sslmode=disable"
 ```
 {% endcode %}
 
-The database driver is blank-imported by your app, not by Copper — `copper create` sets this up in `cmd/app/wire.go`:
+The database driver is blank-imported by your application rather than by Copper. `copper create` sets this up for you in `cmd/app/wire.go`:
 
 ```go
 import (
@@ -151,8 +149,8 @@ import (
 )
 ```
 
-The pool defaults to 25 open connections, 25 idle, and a 5-minute connection lifetime. Tune them with `max_open_connections`, `max_idle_connections`, and `conn_max_lifetime_mins` under `[csql]` — see the [Configuration Reference](../reference/configuration.md).
+The pool defaults to 25 open connections, 25 idle connections, and a 5-minute connection lifetime. If you would like to tune these, set `max_open_connections`, `max_idle_connections`, and `conn_max_lifetime_mins` under `[csql]`. All of the available keys are listed in the [Configuration Reference](../reference/configuration.md).
 
 ### Next
 
-Mutating handlers run inside an automatic database transaction — read [Transactions](transactions.md) to see how that works, and [Query Helpers](query-helpers.md) to stop hand-writing column lists.
+Now that you can read and write rows, you may want to learn how Copper wraps mutating requests in automatic [Transactions](transactions.md), or let [Query Helpers](query-helpers.md) write your column lists for you.

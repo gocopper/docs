@@ -1,10 +1,10 @@
 # Migrations
 
-Migrations are plain SQL files in the `migrations/` directory, run with [sql-migrate](https://github.com/rubenv/sql-migrate). They're embedded into your binary, so a deployed app carries its own schema history.
+Migrations are plain SQL files in the `migrations/` directory, run with [sql-migrate](https://github.com/rubenv/sql-migrate). Since they are embedded into your binary, a deployed application carries its own schema history.
 
 ### Writing Migrations
 
-Name files sequentially with a short description — `0001_initial.sql`, `0002_create_rockets.sql`, and so on. Each file has an up and a down section:
+Migration files are named sequentially with a short description, such as `0001_initial.sql` and `0002_create_rockets.sql`. Each file has an up and a down section:
 
 {% code title="migrations/0002_create_rockets.sql" %}
 ```sql
@@ -34,9 +34,9 @@ var Migrations embed.FS
 
 ### Running Migrations
 
-During development you rarely think about migrations — `copper run` applies any pending ones before starting your app. Pass `-migrate=false` to skip that.
+During development, you rarely need to think about migrations since `copper run` applies any pending ones before starting your application. If you would like to skip this, pass `-migrate=false`.
 
-To run migrations on their own:
+You may also run migrations on their own:
 
 ```
 copper migrate
@@ -49,7 +49,7 @@ copper migrate -direction=down
 ```
 
 {% hint style="warning" %}
-`down` reverts only the **most recent** migration. Run it again to step back further.
+`down` reverts only the most recent migration. You may run it again to step back further.
 {% endhint %}
 
 ### Migrations in Production
@@ -74,4 +74,4 @@ source = "embed"   # "embed" (compiled-in) or "dir" (./migrations on disk)
 direction = "up"   # "up" or "down"
 ```
 
-`copper run` uses `source = "dir"` under the hood so schema changes apply without rebuilding; `migrate.out` defaults to the embedded files. You can also set either at the command line with `-set`, e.g. `./build/migrate.out -set 'csql.migrations.direction="down"'` (the value is parsed as TOML, so the inner quotes matter).
+`copper run` uses `source = "dir"` under the hood so that schema changes apply without rebuilding, while `migrate.out` defaults to the embedded files. You may also set either key at the command line with `-set`, for example `./build/migrate.out -set 'csql.migrations.direction="down"'`. The value is parsed as TOML, so the inner quotes matter.

@@ -1,6 +1,6 @@
 # Configuration Reference
 
-Every configurable Copper package reads its own TOML table from your config files. All keys are optional — sensible defaults apply when a key (or the whole table) is missing. See [Configuration](../architecture/configuration.md) for how config files are loaded and layered.
+Every configurable Copper package reads its own TOML table from your config files. All keys are optional; sensible defaults apply when a key, or the whole table, is missing. To learn how config files are loaded and layered, see [Configuration](../the-basics/configuration.md).
 
 ### Command-Line Flags
 

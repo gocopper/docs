@@ -1,13 +1,13 @@
 # Overview
 
-Copper treats the frontend as part of your app, not an afterthought. React and Inertia are the R and I of the [GRIP stack](../README.md) — the dev server, asset pipeline, and production builds are all handled by the CLI, and your Go routers render React pages directly.
+Copper treats the frontend as part of your application rather than an afterthought. React and Inertia are the R and I of the [GRIP stack](../README.md): the dev server, asset pipeline, and production builds are all handled by the CLI, and your Go routers render React pages directly.
 
 ### Choosing a Stack
 
 `copper create` supports two frontend stacks via the `-frontend` flag:
 
-* **`inertia:react`** (default) — a React app powered by [Vite](vite.md) and [Inertia](inertia.md). Your Go routers render React pages directly: server-side routing, client-side interactivity, no separate API layer or client router to maintain.
-* **`none`** — no `web/` directory. Ideal for JSON APIs, or for classic server-rendered [HTML views](../http/html-views.md) using Go templates.
+* **`inertia:react`** (default) is a React app powered by [Vite](vite.md) and [Inertia](inertia.md). Your Go routers render React pages directly, giving you server-side routing and client-side interactivity without a separate API layer or client router to maintain.
+* **`none`** creates no `web/` directory, which is ideal for JSON APIs or for classic server-rendered [HTML views](../http/html-views.md) using Go templates.
 
 ```
 copper create -frontend=inertia:react github.com/gocopper/rockets
@@ -15,13 +15,13 @@ copper create -frontend=inertia:react github.com/gocopper/rockets
 
 ### Development
 
-One command runs everything:
+A single command runs everything:
 
 ```
 copper run -watch
 ```
 
-This starts your app on `http://localhost:5901` and the Vite dev server on port `3000`. Copper injects the Vite client into your pages, so hot module replacement works out of the box — edit a React component and the browser updates without a reload. Go changes trigger a rebuild and restart automatically.
+This starts your app on `http://localhost:5901` and the Vite dev server on port `3000`. Copper injects the Vite client into your pages, so hot module replacement works out of the box: edit a React component and the browser updates without a reload. Go changes will trigger a rebuild and restart automatically.
 
 The scaffolded `config/dev.toml` enables the dev-mode behavior:
 
@@ -38,12 +38,14 @@ render_html_error = true
 
 ### Production Builds
 
+To build for production, run the frontend build followed by `copper build`:
+
 ```
 cd web && npm run build && cd ..
 copper build
 ```
 
-`npm run build` (or `bun run build`) runs the Vite production build, outputting hashed assets into `web/build/static`. `copper build` then copies `web/public` in alongside them and generates `web/build/embed.go` so all assets compile into your binary. Deploying a Copper app — frontend included — is copying one file.
+`npm run build` (or `bun run build`) runs the Vite production build, outputting hashed assets into `web/build/static`. `copper build` then copies `web/public` in alongside them and generates `web/build/embed.go` so that all assets compile into your binary. Deploying a Copper app, frontend included, is a matter of copying a single file.
 
 ### The web Directory
 
@@ -60,7 +62,7 @@ web/
 └── package.json
 ```
 
-`web/wire.go` is the bridge between the frontend and Go — it embeds the templates and registers the [Vite render func](vite.md) that emits the right script tags:
+`web/wire.go` is the bridge between the frontend and Go: it embeds the templates and registers the [Vite render func](vite.md) that emits the right script tags:
 
 {% code title="web/wire.go" %}
 ```go
@@ -76,5 +78,5 @@ func HTMLRenderFuncs(vite *vitejs.Assets) []chttp.HTMLRenderFunc {
 {% endcode %}
 
 {% hint style="info" %}
-Copper uses [bun](https://bun.sh) when it's installed, falling back to npm — both for installing dependencies at scaffold time and for running the dev server.
+Copper uses [bun](https://bun.sh) when it is installed and falls back to npm, both for installing dependencies at scaffold time and for running the dev server.
 {% endhint %}

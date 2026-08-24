@@ -1,8 +1,8 @@
 # Dependency Injection
 
-Copper uses [google/wire](https://github.com/google/wire) for dependency injection. Wire generates plain Go code at build time — there's no runtime container and no reflection. If your dependency graph has a problem, it's a compile error, not a production surprise.
+Copper uses [google/wire](https://github.com/google/wire) for dependency injection. Wire generates plain Go code at build time, so there is no runtime container and no reflection. If your dependency graph has a problem, you will find out with a compile error rather than a production surprise.
 
-You rarely write wire code by hand. `copper scaffold:pkg`, `scaffold:router`, and `scaffold:queries` maintain it for you, and `copper run` regenerates it on every build.
+You will rarely write wire code by hand. `copper scaffold:pkg`, `scaffold:router`, and `scaffold:queries` maintain it for you, and `copper run` regenerates it on every build.
 
 ### Wire Modules
 
@@ -34,7 +34,7 @@ func NewSvc(p NewSvcParams) *Svc {
 }
 ```
 
-Adding a dependency is a one-line struct change — no constructor signature updates rippling through your codebase, and no wire edits beyond the package's own module.
+Adding a dependency is a one-line struct change. You will not need to update constructor signatures throughout your codebase, or edit any wire code beyond the package's own module.
 
 ### Composing Modules
 
@@ -52,7 +52,7 @@ var WireModule = wire.NewSet(
 ```
 {% endcode %}
 
-Copper ships wire modules you can pull into your binaries as needed:
+Copper ships several wire modules that you may pull into your binaries as needed:
 
 | Module | Provides |
 | --- | --- |
@@ -64,7 +64,7 @@ Copper ships wire modules you can pull into your binaries as needed:
 
 ### Binding Interfaces
 
-To depend on an interface rather than a concrete type, add a `wire.Bind`:
+If you would like to depend on an interface rather than a concrete type, add a `wire.Bind`:
 
 ```go
 var WireModule = wire.NewSet(
@@ -74,16 +74,16 @@ var WireModule = wire.NewSet(
 )
 ```
 
-Now any package can ask for `Telemetry` and receive the satellite implementation — and swapping implementations later is a one-line change.
+Any package may now ask for `Telemetry` and receive the satellite implementation. If you decide to swap implementations later, it is a one-line change.
 
 ### Regenerating
 
-Wire output is generated into `wire_gen.go` files, which are checked in. `copper run` and `copper build` regenerate them automatically. To do it manually:
+Wire output is generated into `wire_gen.go` files, which are checked in. `copper run` and `copper build` regenerate them automatically. If you would like to run the generator manually:
 
 ```
 go run github.com/google/wire/cmd/wire ./...
 ```
 
 {% hint style="info" %}
-Wire errors can look intimidating, but they almost always say one of two things: a type has **no provider** (you forgot to add a constructor or module to a wire set) or has **two providers** (the same type is provided in two modules). Read the first error, find the type it names, and check your `WireModule`s for it.
+Wire errors can look intimidating, but don't worry: they almost always say one of two things: a type has **no provider** (a constructor or module is missing from a wire set) or has **two providers** (the same type is provided in two modules). Read the first error, find the type it names, and check your `WireModule`s for it.
 {% endhint %}

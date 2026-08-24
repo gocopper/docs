@@ -1,6 +1,6 @@
 # Vite
 
-The `vitejs` package (from [gocopper/pkg](https://github.com/gocopper/pkg)) connects your Go templates to [Vite](https://vitejs.dev) — the dev server during development, and hashed production assets in a release build. Your templates don't change between the two.
+The `vitejs` package (from [gocopper/pkg](https://github.com/gocopper/pkg)) connects your Go templates to [Vite](https://vitejs.dev): the dev server during development, and hashed production assets in a release build. Your templates do not change between the two.
 
 ### viteAssets
 
@@ -21,7 +21,7 @@ The layout calls a single template function in its `<head>`:
 ```
 {% endcode %}
 
-`viteAssets` emits whatever the current mode needs — you never hand-write script tags.
+`viteAssets` emits whatever the current mode needs, so you never write script tags by hand.
 
 ### Development Mode
 
@@ -34,11 +34,11 @@ dev_mode = true
 ```
 {% endcode %}
 
-It injects the Vite client and your entrypoint as module scripts, plus the React fast-refresh preamble — so HMR works with no frontend configuration. Copper discovers your entrypoint by convention: `src/main.js`, `.ts`, `.jsx`, or `.tsx`.
+It injects the Vite client and your entrypoint as module scripts, along with the React fast-refresh preamble, so HMR works without any frontend configuration. Copper discovers your entrypoint by convention: `src/main.js`, `.ts`, `.jsx`, or `.tsx`.
 
 ### Production Mode
 
-When `dev_mode` is off (the default), `viteAssets` reads the Vite build manifest from the assets embedded in your binary and emits the hashed `<script>` and `<link rel="stylesheet">` tags for your entrypoint. Nothing to configure — the frontend build (`npm run build`) emits the manifest into `web/build/static`, and `copper build` embeds it.
+When `dev_mode` is off (the default), `viteAssets` reads the Vite build manifest from the assets embedded in your binary and emits the hashed `<script>` and `<link rel="stylesheet">` tags for your entrypoint. There is nothing to configure: the frontend build (`npm run build`) emits the manifest into `web/build/static`, and `copper build` embeds it.
 
 ### Wiring
 
@@ -62,5 +62,5 @@ func HTMLRenderFuncs(vite *vitejs.Assets) []chttp.HTMLRenderFunc {
 | `host` | `http://localhost:3000` | Where the Vite dev server runs |
 
 {% hint style="info" %}
-The dev-mode integration currently targets React — the HMR preamble it injects is React's fast refresh. Production mode is framework-agnostic.
+The dev-mode integration currently targets React, since the HMR preamble it injects is React's fast refresh. Production mode is framework-agnostic.
 {% endhint %}

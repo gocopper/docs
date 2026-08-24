@@ -1,6 +1,6 @@
 # Inertia
 
-[Inertia](https://inertiajs.com) lets you build a modern React frontend with classic server-side routing. Your Go routers decide what page to show and what data it gets; React renders it. There's no client-side router, no REST layer between your pages and your services, and no duplicated state. This is the default stack for new Copper projects.
+[Inertia](https://inertiajs.com) lets you build a modern React frontend with classic server-side routing. Your Go routers decide which page to show and what data it receives, while React renders it. Since the server drives navigation, there is no client-side router to maintain and no REST layer between your pages and your services. This is the default stack for new Copper projects.
 
 The `inertia` package (from [gocopper/pkg](https://github.com/gocopper/pkg)) provides the server-side adapter, wired in automatically by `copper create`.
 
@@ -44,11 +44,11 @@ export default function Rockets({ rockets }) {
 ```
 {% endcode %}
 
-On a full page load, Copper renders the HTML shell with the page data embedded. On navigation, Inertia requests just the JSON — the renderer detects which is which automatically.
+On a full page load, Copper renders the HTML shell with the page data embedded. On navigation, Inertia requests only the JSON; the renderer will detect which is which automatically.
 
 ### Forms
 
-Read and validate a form submission with `ReadForm`. It decodes JSON and validates `valid:` tags ([govalidator](https://github.com/asaskevich/govalidator)); on validation failure it flashes the error and returns `false`, so you redirect back:
+You may read and validate a form submission using `ReadForm`, which decodes the JSON body and validates its `valid:` tags ([govalidator](https://github.com/asaskevich/govalidator)). On validation failure, the error is flashed automatically and `ReadForm` returns `false`, so you simply redirect back:
 
 ```go
 func (ro *Router) HandleCreateRocket(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +74,7 @@ func (ro *Router) HandleCreateRocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-This is the POST → redirect → GET pattern: mutations always end in `Redirect303`, and the next render picks up any flashed props. Validation errors appear on the client under `flash.validationError`.
+This is the classic post/redirect/get pattern: mutations always end in `Redirect303`, and the next render picks up any flashed props. Validation errors appear on the client under `flash.validationError`.
 
 {% hint style="warning" %}
 `ReadForm`'s two failure modes differ: a body that fails validation flashes the error and leaves the response for you to write, but a body that can't be decoded as JSON at all writes an error response itself. Both return `false`.
@@ -82,7 +82,7 @@ This is the POST → redirect → GET pattern: mutations always end in `Redirect
 
 ### Flash Props
 
-`FlashProps` stores props for a single upcoming render — perfect for success and error messages across a redirect:
+`FlashProps` stores props for a single upcoming render, which is perfect for success and error messages across a redirect:
 
 ```go
 ro.inertia.FlashProps(r, map[string]any{
@@ -91,7 +91,7 @@ ro.inertia.FlashProps(r, map[string]any{
 ro.inertia.Redirect303(w, r, "/rockets")
 ```
 
-The next page render receives them under the `flash` prop, then they're gone:
+The next page render receives them under the `flash` prop, after which they are gone:
 
 ```tsx
 export default function Rockets({ rockets, flash }) {
@@ -106,7 +106,7 @@ export default function Rockets({ rockets, flash }) {
 
 ### Shared Props
 
-`ShareProps` adds props to the current request's render from anywhere — typically a middleware, so every page in a section gets common data:
+`ShareProps` adds props to the current request's render from anywhere. It is typically called from a middleware so that every page in a section receives common data:
 
 ```go
 func (mw *PropsMiddleware) Handle(next http.Handler) http.Handler {
@@ -120,15 +120,15 @@ func (mw *PropsMiddleware) Handle(next http.Handler) http.Handler {
 }
 ```
 
-Attach it per-route via `Middlewares` on the route, or globally in `pkg/app/handler.go`.
+You may attach the middleware per-route via `Middlewares`, or globally in `pkg/app/handler.go`.
 
 {% hint style="info" %}
-`ShareProps` identifies the request via its request ID, so `chttp.SetRequestIDInCtxMiddleware()` must be in your global middlewares. Scaffolded projects include it by default. Successive calls for the same request replace previously shared props rather than merging them — share everything in one call.
+`ShareProps` identifies the request via its request ID, so `chttp.SetRequestIDInCtxMiddleware()` must be in your global middlewares. Scaffolded projects include it by default. Successive calls for the same request replace previously shared props rather than merging them, so you should share everything in a single call.
 {% endhint %}
 
 ### Partial Reloads
 
-When the client reloads only specific props (`router.reload({ only: ["rockets"] })`), skip computing everything else with `ShouldLoadProp`:
+When the client reloads only specific props (`router.reload({ only: ["rockets"] })`), you may skip computing everything else with `ShouldLoadProp`:
 
 ```go
 props := map[string]any{}
@@ -164,7 +164,7 @@ func (ro *Router) HandleMissionControl(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Unlike `ShouldLoadProp`, `ShouldLoadDeferredProp` returns `false` on the initial render — the prop is stripped from the first response and fetched right after. On the client, wrap the slow section in Inertia's `<Deferred>`:
+Unlike `ShouldLoadProp`, `ShouldLoadDeferredProp` returns `false` on the initial render: the prop is stripped from the first response and fetched immediately afterwards. On the client, wrap the slow section in Inertia's `<Deferred>`:
 
 ```tsx
 <Deferred data="telemetry" fallback={<Spinner />}>
@@ -174,7 +174,7 @@ Unlike `ShouldLoadProp`, `ShouldLoadDeferredProp` returns `false` on the initial
 
 ### Customizing the Renderer
 
-The renderer is immutable — `With*` methods return a copy, so configure it once in your constructor:
+The renderer is immutable; each `With*` method returns a copy, so you may configure it once in your constructor:
 
 ```go
 func NewRouter(p NewRouterParams) *Router {
@@ -184,9 +184,9 @@ func NewRouter(p NewRouterParams) *Router {
 }
 ```
 
-* `WithBasePath(path)` — mount a section under a URL prefix; redirects and page URLs have the prefix stripped so client-side paths stay clean. Pairs with [`chttp.base_path`](../http/routing.md#serving-under-a-base-path).
-* `WithLayoutTemplate(name)` — render pages inside a different layout than `main.html`.
-* `WithComponent(name)` — set a default component for all renders.
+* `WithBasePath(path)` mounts a section under a URL prefix. Redirects and page URLs have the prefix stripped so that client-side paths stay clean; it pairs with [`chttp.base_path`](../http/routing.md#serving-under-a-base-path).
+* `WithLayoutTemplate(name)` renders pages inside a different layout than `main.html`.
+* `WithComponent(name)` sets a default component for all renders.
 
 `RenderParams` accepts per-render `LayoutTemplate` and `BasePath` overrides too.
 
@@ -200,7 +200,7 @@ ssr = true
 ssr_server = "http://localhost:13714"
 ```
 
-Copper sends each page to the SSR server and injects the rendered HTML. If the SSR server is down or errors, Copper logs a warning and falls back to client-side rendering — SSR never takes your pages down.
+Copper sends each page to the SSR server and injects the rendered HTML. If the SSR server is down or errors, Copper logs a warning and falls back to client-side rendering, so SSR will never take your pages down.
 
 ### Configuration
 
