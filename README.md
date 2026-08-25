@@ -1,8 +1,8 @@
 # Introduction
 
-Copper is a batteries-included web framework for Go. It provides everything you need to build a complete web application, including an HTTP server, routing, dependency injection, configuration, logging, structured errors, and SQL queries with migrations, along with a CLI that scaffolds your project, rebuilds it as you work, and compiles the entire application into a single binary.
+Copper is a batteries-included web toolkit for Go. It provides everything you need to build a complete web application, including an HTTP server, routing, dependency injection, configuration, logging, structured errors, and SQL queries with migrations, along with a CLI that scaffolds your project, rebuilds it as you work, and compiles the entire application into a single binary.
 
-At the same time, Copper stays out of your way. It relies on the standard library as much as possible, so handlers are plain `http.HandlerFunc`s and models are plain structs. There is no ORM and no reflection magic, and your business logic is never locked into the framework.
+At the same time, Copper stays out of your way. It relies on the standard library as much as possible, so handlers are plain `http.HandlerFunc`s and models are plain structs. There is no ORM and no reflection magic, and your business logic is never locked in. You own `main.go`, and every scaffolded file lands in your repo as code you are free to edit.
 
 ### The GRIP Stack
 
@@ -17,7 +17,7 @@ GRIP is a stack rather than a product, and you could assemble it by hand. Copper
 
 ### Why Copper?
 
-#### A Complete Framework
+#### A Complete Toolkit
 
 Routing, dependency injection, configuration, logging, structured errors, SQL migrations, and a Vite-powered React frontend with hot module replacement are all included, so you can start building features instead of assembling libraries.
 

@@ -4,7 +4,7 @@ The guides on this site cover how the pieces fit together; the complete API refe
 
 ### github.com/gocopper/copper
 
-The core framework module.
+The core toolkit module.
 
 | Package | Description | Reference |
 | ------- | ----------- | --------- |

@@ -1,12 +1,12 @@
 # CLAUDE.md — Writing the Copper Docs
 
-This repo is the GitBook documentation for Copper, a batteries-included Go web framework. These instructions tell you how to write docs that are accurate, consistent, and in the house voice.
+This repo is the GitBook documentation for Copper, a batteries-included Go web toolkit. These instructions tell you how to write docs that are accurate, consistent, and in the house voice.
 
 ## Source of Truth
 
 Never write an API claim from memory. Verify every type, signature, struct field, config key, default, CLI flag, and behavioral claim against the sibling source repos before writing:
 
-- `../copper` — the framework: `chttp`, `csql` (+ `csql/qb`), `cconfig`, `clogger`, `cerrors`, `clifecycle`, `cmetrics`, plus `app.go`/`wire.go`/`flags.go`
+- `../copper` — the core toolkit: `chttp`, `csql` (+ `csql/qb`), `cconfig`, `clogger`, `cerrors`, `clifecycle`, `cmetrics`, plus `app.go`/`wire.go`/`flags.go`
 - `../cli` — the `copper` CLI: commands in `cmd/copper/`, scaffold templates in `cmd/copper/{app,web,storage}/**/tmpl/`
 - `../pkg` — add-ons: `cmailer`, `cpubsub`, `cprometheus`, `inertia`, `vitejs`, `crandom`, `cvars` (and `cauth` — see exclusions)
 
@@ -14,7 +14,8 @@ For "what does a generated project look like" claims, read the CLI templates rat
 
 ## Positioning
 
-- **Copper is the framework; GRIP is the stack** (Golang, React, Inertia, Postgres). Copper is always the actor in a sentence: Copper scaffolds, builds, wires. GRIP never does anything; it is only ever "the GRIP stack", never a bare product name. GRIP is defined once in `README.md`; other pages link to it.
+- **Copper is a toolkit, never a framework.** The developer owns `main.go`, calls `Run()`/`Start()` themselves, and scaffolded code lands in their repo to edit; nothing is hidden inside the package. "Framework" is only correct when referring to frontend frameworks (React, etc.).
+- **Copper is the toolkit; GRIP is the stack** (Golang, React, Inertia, Postgres). Copper is always the actor in a sentence: Copper scaffolds, builds, wires. GRIP never does anything; it is only ever "the GRIP stack", never a bare product name. GRIP is defined once in `README.md`; other pages link to it.
 - GRIP is the default and the optimized path, but always presented as swappable (JSON APIs, Go templates, SQLite/MySQL).
 
 ## Deliberate Exclusions
@@ -68,7 +69,7 @@ Hard-won corrections; do not reintroduce these errors:
 - `clogger`: `level_filter` is an **allow-list**, not a threshold; `redact_fields` works in JSON format only.
 - `csql.TxMiddleware` skips GET/HEAD/OPTIONS; commits on 2xx/3xx, rolls back on ≥400; a failed commit on a 2xx becomes a 500. `copper migrate -direction=down` reverts exactly one migration.
 - `inertia`: `ReadForm` is asymmetric (decode failure writes the response itself; validation failure flashes and expects the caller to redirect). `ShareProps`/`FlashProps` replace rather than merge on successive calls. Flash props surface on the client under the `flash` prop key.
-- Ports: generated apps listen on **5901** (framework default is 7501); the Vite dev server runs on **3000**.
+- Ports: generated apps listen on **5901** (the `chttp` default is 7501); the Vite dev server runs on **3000**.
 
 ## Page Anatomy
 

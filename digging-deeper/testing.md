@@ -1,6 +1,6 @@
 # Testing
 
-Copper applications are plain Go, so testing is plain `go test`. The framework helps in two ways: every package's dependencies are explicit, so test doubles drop in naturally, and most Copper packages ship a `<pkg>test` sibling with ready-made test helpers.
+Copper applications are plain Go, so testing is plain `go test`. Copper helps in two ways: every package's dependencies are explicit, so test doubles drop in naturally, and most Copper packages ship a `<pkg>test` sibling with ready-made test helpers.
 
 ### Testing Handlers
 
