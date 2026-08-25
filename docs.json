@@ -1,0 +1,104 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Copper",
+  "colors": {
+    "primary": "#FE4C43",
+    "light": "#FF6B5E",
+    "dark": "#E03C33"
+  },
+  "favicon": "/logo.svg",
+  "logo": {
+    "light": "/logo.svg",
+    "dark": "/logo.svg"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting Started",
+        "pages": [
+          "index",
+          "getting-started/installation",
+          "getting-started/create-project",
+          "getting-started/tutorial",
+          "getting-started/directory-structure"
+        ]
+      },
+      {
+        "group": "The Basics",
+        "pages": [
+          "the-basics/packages",
+          "the-basics/configuration",
+          "the-basics/error-handling",
+          "the-basics/logging"
+        ]
+      },
+      {
+        "group": "Architecture",
+        "pages": [
+          "architecture/app-lifecycle",
+          "architecture/request-lifecycle",
+          "architecture/dependency-injection"
+        ]
+      },
+      {
+        "group": "HTTP",
+        "pages": [
+          "http/routing",
+          "http/middleware",
+          "http/json",
+          "http/html-views"
+        ]
+      },
+      {
+        "group": "Database",
+        "pages": [
+          "database/models",
+          "database/queries",
+          "database/transactions",
+          "database/migrations",
+          "database/query-builder"
+        ]
+      },
+      {
+        "group": "Frontend",
+        "pages": [
+          "frontend/overview",
+          "frontend/vite",
+          "frontend/inertia"
+        ]
+      },
+      {
+        "group": "Digging Deeper",
+        "pages": [
+          "digging-deeper/sending-email",
+          "digging-deeper/pubsub",
+          "digging-deeper/metrics",
+          "digging-deeper/background-work",
+          "digging-deeper/testing",
+          "digging-deeper/deployment",
+          "digging-deeper/docker"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/cli",
+          "reference/configuration",
+          "reference/packages"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/gocopper/copper"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/gocopper/copper"
+    }
+  }
+}

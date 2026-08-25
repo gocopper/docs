@@ -1,6 +1,6 @@
 # CLAUDE.md — Writing the Copper Docs
 
-This repo is the GitBook documentation for Copper, a batteries-included Go web toolkit. These instructions tell you how to write docs that are accurate, consistent, and in the house voice.
+This repo is the Mintlify documentation for Copper, a batteries-included Go web toolkit. These instructions tell you how to write docs that are accurate, consistent, and in the house voice.
 
 ## Source of Truth
 
@@ -37,11 +37,13 @@ Model the prose on the Laravel docs. Concretely:
 
 **Never use these (AI tells):** em-dash punch clauses (em-dashes only as list-item glosses in reference pages), sentence fragments as slogans ("One struct, both jobs."), triadic negations ("no X, no Y, no Z"), bold-slogan bullet leads ("**Batteries included.** ..."), rhetorical questions ("Curious how?"), exclamation marks, "That's all it takes" / "your app is live" flourishes.
 
-## GitBook Conventions
+## Mintlify Conventions
 
-- Titled, file-anchored code uses `{% code title="pkg/rockets/router.go" %} ... {% endcode %}`. Untitled fragments use plain fences.
-- `{% hint style="info" %}` / `{% hint style="warning" %}` sparingly — at most one or two per page, for genuine gotchas.
-- Relative links between pages (`../database/queries.md`). After any restructure, verify every relative link resolves and `SUMMARY.md` matches the files on disk.
+- Pages are `.mdx` with a frontmatter `title:`; there is no H1 in the body (Mintlify renders the title). Navigation lives in `docs.json`.
+- Titled, file-anchored code puts the filename after the language on the fence: ` ```go pkg/rockets/router.go `. Untitled fragments use plain fences; language-less blocks use `text`.
+- `<Note>` / `<Warning>` callouts sparingly — at most one or two per page, for genuine gotchas.
+- Internal links are root-absolute without extension (`/database/queries`); the intro page is `/`. MDX treats bare `<X>` and `{...}` in prose as JSX, so such text must stay inside code spans or fences.
+- After any restructure, verify `docs.json` matches the files on disk and run `mint broken-links`.
 
 ## Code Examples
 
@@ -82,6 +84,6 @@ Hard-won corrections; do not reintroduce these errors:
 
 ## Checks Before Finishing
 
-- Every relative `.md` link resolves; `{% code %}`/`{% hint %}` blocks are balanced.
-- H1s match `SUMMARY.md` entries; new pages are added to `SUMMARY.md`.
+- `mint broken-links` passes; callout tags are balanced.
+- Frontmatter titles match `docs.json` intent; new pages are added to `docs.json` navigation.
 - Every API name, flag, config key, and default was verified against source this session, not recalled.
