@@ -11,6 +11,7 @@
 
 ## The Basics
 
+* [Feature Packages](the-basics/packages.md)
 * [Configuration](the-basics/configuration.md)
 * [Error Handling](the-basics/error-handling.md)
 * [Logging](the-basics/logging.md)
@@ -18,6 +19,7 @@
 ## Architecture
 
 * [App Lifecycle](architecture/app-lifecycle.md)
+* [Request Lifecycle](architecture/request-lifecycle.md)
 * [Dependency Injection](architecture/dependency-injection.md)
 
 ## HTTP

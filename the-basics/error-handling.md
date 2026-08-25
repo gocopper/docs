@@ -69,7 +69,7 @@ case err != nil:
 }
 ```
 
-Expected failures receive a helpful response body, while unexpected ones are logged with the full chain and return a bare 500.
+Expected failures receive a helpful response body, while unexpected ones are logged with the full chain and return a bare 500. For the complete handler pattern, including request validation, see [JSON APIs](../http/json.md).
 
 ### Errors in Logs
 

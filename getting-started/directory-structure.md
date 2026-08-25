@@ -3,7 +3,7 @@
 A freshly created Copper project, using the default `inertia:react` frontend and a database, looks like this:
 
 ```
-spacetracker/
+rocketlog/
 ├── cmd/
 │   ├── app/            # HTTP server binary
 │   └── migrate/        # database migration binary

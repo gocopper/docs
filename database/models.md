@@ -9,7 +9,7 @@ Models conventionally live in your package's `models.go`. Columns are mapped to 
 {% code title="pkg/rockets/models.go" %}
 ```go
 type Rocket struct {
-	ID        string    `db:"id,readonly"        json:"id"`
+	ID        int64     `db:"id,readonly"        json:"id"`
 	CreatedAt time.Time `db:"created_at,readonly" json:"createdAt"`
 	Name      string    `db:"name"                json:"name"`
 	Fuel      int64     `db:"fuel"                json:"fuel"`

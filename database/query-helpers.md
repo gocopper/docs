@@ -34,7 +34,7 @@ This renders `INSERT INTO rockets (id, created_at, name, fuel) VALUES (?, ?, ?, 
 `qb.Columns` also works on a zero value, which is handy for SELECT statements:
 
 ```go
-func (q *Queries) GetRocket(ctx context.Context, id string) (*Rocket, error) {
+func (q *Queries) GetRocket(ctx context.Context, id int64) (*Rocket, error) {
 	var rocket Rocket
 
 	query := fmt.Sprintf("SELECT %s FROM rockets WHERE id = ?", qb.Columns(Rocket{}))

@@ -12,7 +12,7 @@ When the app starts, Copper collects every router into a single handler.
 
 ### Defining Routes
 
-You may scaffold a router into any package using the CLI:
+To add routes to a package, scaffold a router with the CLI:
 
 ```
 copper scaffold:router rockets
@@ -95,6 +95,7 @@ func NewHTTPHandler(p NewHTTPHandlerParams) http.Handler {
 		},
 		GlobalMiddlewares: []chttp.Middleware{
 			chttp.SetRequestIDInCtxMiddleware(),
+			p.DatabaseTxMW,
 			p.RequestLoggerMW,
 		},
 		Logger: p.Logger,

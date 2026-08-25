@@ -64,15 +64,7 @@ A runner is anything with a `Run() error` method (the `copper.Runner` interface)
 
 ### Work Tied to a Transaction
 
-Sometimes background work should only happen if the surrounding database transaction commits, such as sending an email or publishing an event. In that case, register an `OnCommit` callback instead of acting immediately:
-
-```go
-err := s.querier.OnCommit(ctx, func(ctx context.Context) error {
-	return s.pubsub.Publish(ctx, TopicRocketLaunched, event)
-})
-```
-
-If the transaction rolls back, the callback never runs. To learn more, see [Transactions](../database/transactions.md).
+Sometimes background work should only happen if the surrounding database transaction commits, such as sending an email or publishing an event. In that case, register the work with `querier.OnCommit` instead of acting immediately; if the transaction rolls back, the callback never runs. To learn more, see [Transactions](../database/transactions.md).
 
 ### Reacting to Events
 

@@ -31,7 +31,7 @@ Rows are scanned into plain structs whose `db:` tags map columns to fields. The 
 {% code title="pkg/rockets/models.go" %}
 ```go
 type Rocket struct {
-	ID        string    `db:"id,readonly"`
+	ID        int64     `db:"id,readonly"`
 	CreatedAt time.Time `db:"created_at,readonly"`
 	Name      string    `db:"name"`
 	Fuel      int64     `db:"fuel"`
@@ -45,7 +45,7 @@ type Rocket struct {
 The `Get` method scans a single row into a struct, while `Select` scans multiple rows into a slice:
 
 ```go
-func (q *Queries) GetRocket(ctx context.Context, id string) (*Rocket, error) {
+func (q *Queries) GetRocket(ctx context.Context, id int64) (*Rocket, error) {
 	var rocket Rocket
 
 	err := q.querier.Get(ctx, &rocket,
@@ -79,7 +79,7 @@ You should always write `?` placeholders, regardless of your database. Copper wi
 `Exec` runs INSERT, UPDATE, and DELETE statements:
 
 ```go
-func (q *Queries) RefuelRocket(ctx context.Context, id string, fuel int64) error {
+func (q *Queries) RefuelRocket(ctx context.Context, id int64, fuel int64) error {
 	result, err := q.querier.Exec(ctx,
 		"UPDATE rockets SET fuel = ? WHERE id = ?", fuel, id)
 	if err != nil {
@@ -124,7 +124,7 @@ To pass a slice into an `IN (?)` clause, use `WithIn()`:
 var rockets []Rocket
 
 err := q.querier.WithIn().Select(ctx, &rockets,
-	"SELECT * FROM rockets WHERE id IN (?)", []string{"falcon", "artemis"})
+	"SELECT * FROM rockets WHERE id IN (?)", []int64{101, 102})
 ```
 
 Copper expands the single `?` into one placeholder per element of the slice.

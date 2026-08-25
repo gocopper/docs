@@ -85,5 +85,5 @@ go run github.com/google/wire/cmd/wire ./...
 ```
 
 {% hint style="info" %}
-Wire errors can look intimidating, but don't worry: they almost always say one of two things: a type has **no provider** (a constructor or module is missing from a wire set) or has **two providers** (the same type is provided in two modules). Read the first error, find the type it names, and check your `WireModule`s for it.
+Wire errors can look intimidating, but they almost always say one of two things: a type has **no provider** (a constructor or module is missing from a wire set) or has **two providers** (the same type is provided in two modules). Read the first error, find the type it names, and check your `WireModule`s for it.
 {% endhint %}

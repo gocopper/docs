@@ -12,7 +12,7 @@ logger.Warn("Telemetry delayed", nil)
 logger.Error("Failed to launch rocket", err)
 ```
 
-You may add structured context with `WithTags`:
+Structured context comes from `WithTags`:
 
 ```go
 logger.WithTags(map[string]interface{}{
@@ -31,7 +31,7 @@ When you pass an error, tags from its entire [cerrors](error-handling.md) chain 
 
 ### Configuration
 
-You may configure the logger under the `[clogger]` section:
+The logger is configured under the `[clogger]` section:
 
 ```toml
 [clogger]

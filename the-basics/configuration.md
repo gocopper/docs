@@ -10,9 +10,9 @@ Config files declare what they build on with the `extends` key:
 ```toml
 extends = ["base.toml"]
 
-[starship]
-destination = "HD1"
-use_wormholes = false
+[rockets]
+launch_site = "canaveral"
+enable_telemetry = true
 ```
 {% endcode %}
 
@@ -40,9 +40,9 @@ For one-off overrides, you may use `-set` with TOML syntax. Separate multiple ov
 
 Each package loads its own section with `cconfig.Loader`. By convention this lives in `config.go`:
 
-{% code title="pkg/starship/config.go" %}
+{% code title="pkg/rockets/config.go" %}
 ```go
-package starship
+package rockets
 
 import (
 	"github.com/gocopper/copper/cconfig"
@@ -50,16 +50,16 @@ import (
 )
 
 type Config struct {
-	Destination  string `toml:"destination"`
-	UseWormholes bool   `toml:"use_wormholes"`
+	LaunchSite      string `toml:"launch_site"`
+	EnableTelemetry bool   `toml:"enable_telemetry"`
 }
 
 func LoadConfig(configs cconfig.Loader) (Config, error) {
 	var config Config
 
-	err := configs.Load("starship", &config)
+	err := configs.Load("rockets", &config)
 	if err != nil {
-		return Config{}, cerrors.New(err, "failed to load starship config", nil)
+		return Config{}, cerrors.New(err, "failed to load rockets config", nil)
 	}
 
 	return config, nil

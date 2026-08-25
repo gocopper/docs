@@ -39,7 +39,7 @@ Return `nil` to commit, or an error to roll everything back. Panics are caught b
 Some side effects, such as publishing an event or sending an email, should only happen if the transaction commits. You may register them using `OnCommit`:
 
 ```go
-func (s *Svc) LaunchRocket(ctx context.Context, id string) error {
+func (s *Svc) LaunchRocket(ctx context.Context, id int64) error {
 	launch, err := s.queries.InsertLaunch(ctx, id)
 	if err != nil {
 		return err

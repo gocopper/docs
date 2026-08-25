@@ -78,7 +78,7 @@ If you use the `sqlite3` storage, the binary depends on cgo. Build with `CGO_ENA
 
 ### Graceful Shutdown
 
-Copper shuts down cleanly on `SIGTERM`, which is what `docker stop` and most orchestrators send. Since in-flight requests, background goroutines, and cleanup hooks are given up to 30 seconds, you should allow at least that long before the platform escalates to `SIGKILL` — for example, `docker stop --timeout 35` or `terminationGracePeriodSeconds: 35` in Kubernetes.
+Copper shuts down cleanly on `SIGTERM`, which is what `docker stop` and most orchestrators send. Since in-flight requests, background goroutines, and cleanup hooks are given up to 30 seconds, you should allow at least that long before the platform escalates to `SIGKILL`: for example, `docker stop --timeout 35` or `terminationGracePeriodSeconds: 35` in Kubernetes.
 
 ### Next
 
