@@ -2,9 +2,26 @@
 
 This repo is the Mintlify documentation for Copper, a batteries-included Go web toolkit. These instructions tell you how to write docs that are accurate, consistent, and in the house voice.
 
+```lifecycle
+vcs: jj
+main: main
+check: ./scripts/check.sh
+merge: ./scripts/merge.sh
+```
+
+The block has no `github:` line on purpose: Mintlify publishes every push to GitHub's `main` at docs.gocopper.dev, so finished work lands on the local `main` and is pushed only when a release says so.
+
+## Layout and Commands
+
+- `index.mdx` is the intro page; every other page is in a folder named after its group in `docs.json`.
+- `docs.json` holds the navigation, colors and logo. `logo.svg` is also the favicon.
+- `./scripts/check.sh` checks the links and that `docs.json` matches the pages on disk. It needs `mint` (`npm i -g mint`) and takes a few seconds.
+- `mint dev --no-open --port <free port>` previews the site.
+- `./scripts/merge.sh` rebases onto the local `main`, runs the check and moves `main`. It pushes nothing.
+
 ## Source of Truth
 
-Never write an API claim from memory. Verify every type, signature, struct field, config key, default, CLI flag, and behavioral claim against the sibling source repos before writing:
+Never write an API claim from memory. Verify every type, signature, struct field, config key, default, CLI flag, and behavioral claim against the sibling source repos before writing (the paths are relative to this repo's own folder, so from a separate workspace use the full path of the folder that holds all the repos):
 
 - `../copper` — the core toolkit: `chttp`, `csql` (+ `csql/qb`), `cconfig`, `clogger`, `cerrors`, `clifecycle`, `cmetrics`, plus `app.go`/`wire.go`/`flags.go`
 - `../cli` — the `copper` CLI: commands in `cmd/copper/`, scaffold templates in `cmd/copper/{app,web,storage}/**/tmpl/`
@@ -15,7 +32,7 @@ For "what does a generated project look like" claims, read the CLI templates rat
 ## Positioning
 
 - **Copper is a toolkit, never a framework.** The developer owns `main.go`, calls `Run()`/`Start()` themselves, and scaffolded code lands in their repo to edit; nothing is hidden inside the package. "Framework" is only correct when referring to frontend frameworks (React, etc.).
-- **Copper is the toolkit; GRIP is the stack** (Golang, React, Inertia, Postgres). Copper is always the actor in a sentence: Copper scaffolds, builds, wires. GRIP never does anything; it is only ever "the GRIP stack", never a bare product name. GRIP is defined once in `README.md`; other pages link to it.
+- **Copper is the toolkit; GRIP is the stack** (Golang, React, Inertia, Postgres). Copper is always the actor in a sentence: Copper scaffolds, builds, wires. GRIP never does anything; it is only ever "the GRIP stack", never a bare product name. GRIP is defined once in `index.mdx`; other pages link to it.
 - GRIP is the default and the optimized path, but always presented as swappable (JSON APIs, Go templates, SQLite/MySQL).
 
 ## Deliberate Exclusions
@@ -32,7 +49,7 @@ Model the prose on the Laravel docs. Concretely:
 - Collaborative voice in walkthroughs: "Let's add a `rockets` table...", "Now that you have created your application...".
 - Reassure where Copper does work for the reader: "the 400 response will automatically be written for you", "Copper will automatically sort your routes".
 - Introduce every code block with a full sentence ending in a colon. A short follow-up sentence after significant code is welcome.
-- Headings: H1 must exactly match the page title in `SUMMARY.md`. Section headings are `###` gerund or noun phrases ("Defining Routes", "Reading Path Parameters"), never imperatives. Reference pages use noun/command headings.
+- Headings: the page title is the frontmatter `title:`. Section headings are `###` gerund or noun phrases ("Defining Routes", "Reading Path Parameters"), never imperatives. Reference pages use noun/command headings.
 - Be concise. Short intro (1–3 sentences), then sections with code. Do not over-explain, pad, or repeat what the code shows.
 
 **Never use these (AI tells):** em-dash punch clauses (em-dashes only as list-item glosses in reference pages), sentence fragments as slogans ("One struct, both jobs."), triadic negations ("no X, no Y, no Z"), bold-slogan bullet leads ("**Batteries included.** ..."), rhetorical questions ("Curious how?"), exclamation marks, "That's all it takes" / "your app is live" flourishes.
@@ -43,7 +60,7 @@ Model the prose on the Laravel docs. Concretely:
 - Titled, file-anchored code puts the filename after the language on the fence: ` ```go pkg/rockets/router.go `. Untitled fragments use plain fences; language-less blocks use `text`.
 - `<Note>` / `<Warning>` callouts sparingly — at most one or two per page, for genuine gotchas.
 - Internal links are root-absolute without extension (`/database/queries`); the intro page is `/`. MDX treats bare `<X>` and `{...}` in prose as JSX, so such text must stay inside code spans or fences.
-- After any restructure, verify `docs.json` matches the files on disk and run `mint broken-links`.
+- After any restructure, run `./scripts/check.sh`.
 
 ## Code Examples
 
@@ -76,7 +93,7 @@ Hard-won corrections; do not reintroduce these errors:
 
 ## Page Anatomy
 
-1. H1 title (matches `SUMMARY.md`).
+1. Frontmatter `title:`, with no H1 in the body.
 2. One- to three-sentence intro stating what the package/feature is for.
 3. `###` sections, code-first, ordered from everyday usage to advanced.
 4. Cross-links to related pages inline where natural; guide pages may end with a "Next" section of two or three links.
@@ -84,6 +101,6 @@ Hard-won corrections; do not reintroduce these errors:
 
 ## Checks Before Finishing
 
-- `mint broken-links` passes; callout tags are balanced.
+- `./scripts/check.sh` passes; callout tags are balanced.
 - Frontmatter titles match `docs.json` intent; new pages are added to `docs.json` navigation.
 - Every API name, flag, config key, and default was verified against source this session, not recalled.
