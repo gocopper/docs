@@ -76,7 +76,7 @@ Now let's add two methods to the scaffolded `Queries` struct:
 {% code title="pkg/rockets/queries.go" %}
 ```go
 func (q *Queries) ListRockets(ctx context.Context) ([]Rocket, error) {
-	const query = "SELECT id, name, status, created_at FROM rockets ORDER BY created_at DESC"
+	query := fmt.Sprintf("SELECT %s FROM rockets ORDER BY created_at DESC", qb.Columns(Rocket{}))
 
 	var rockets []Rocket
 
@@ -98,7 +98,7 @@ func (q *Queries) InsertRocket(ctx context.Context, name string) error {
 ```
 {% endcode %}
 
-You may write placeholders as `?` regardless of your database; Copper rebinds them to the right style (`$1` for Postgres) automatically.
+You may write placeholders as `?` regardless of your database; Copper rebinds them to the right style (`$1` for Postgres) automatically. The `qb.Columns` helper (from `github.com/gocopper/copper/csql/qb`) renders the column list from the model's `db:` tags, so the query never drifts from the struct; see [Query Builder](../database/query-builder.md) for more.
 
 ### Adding Routes
 

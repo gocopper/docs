@@ -42,14 +42,15 @@ type Rocket struct {
 
 ### Reading Rows
 
-The `Get` method scans a single row into a struct, while `Select` scans multiple rows into a slice:
+The `Get` method scans a single row into a struct, while `Select` scans multiple rows into a slice. Rather than writing `SELECT *` or a hand-maintained column list, render the columns from the model's `db:` tags with [`qb.Columns`](query-builder.md):
 
 ```go
 func (q *Queries) GetRocket(ctx context.Context, id int64) (*Rocket, error) {
 	var rocket Rocket
 
-	err := q.querier.Get(ctx, &rocket,
-		"SELECT * FROM rockets WHERE id = ?", id)
+	query := fmt.Sprintf("SELECT %s FROM rockets WHERE id = ?", qb.Columns(Rocket{}))
+
+	err := q.querier.Get(ctx, &rocket, query, id)
 	if err != nil {
 		return nil, err
 	}
@@ -60,8 +61,9 @@ func (q *Queries) GetRocket(ctx context.Context, id int64) (*Rocket, error) {
 func (q *Queries) ListRockets(ctx context.Context) ([]Rocket, error) {
 	var rockets []Rocket
 
-	err := q.querier.Select(ctx, &rockets,
-		"SELECT * FROM rockets ORDER BY created_at DESC")
+	query := fmt.Sprintf("SELECT %s FROM rockets ORDER BY created_at DESC", qb.Columns(Rocket{}))
+
+	err := q.querier.Select(ctx, &rockets, query)
 	if err != nil {
 		return nil, err
 	}
@@ -123,8 +125,9 @@ To pass a slice into an `IN (?)` clause, use `WithIn()`:
 ```go
 var rockets []Rocket
 
-err := q.querier.WithIn().Select(ctx, &rockets,
-	"SELECT * FROM rockets WHERE id IN (?)", []int64{101, 102})
+query := fmt.Sprintf("SELECT %s FROM rockets WHERE id IN (?)", qb.Columns(Rocket{}))
+
+err := q.querier.WithIn().Select(ctx, &rockets, query, []int64{101, 102})
 ```
 
 Copper expands the single `?` into one placeholder per element of the slice.
@@ -153,4 +156,4 @@ The pool defaults to 25 open connections, 25 idle connections, and a 5-minute co
 
 ### Next
 
-Now that you can read and write rows, you may want to learn how Copper wraps mutating requests in automatic [Transactions](transactions.md), or let [Query Helpers](query-helpers.md) write your column lists for you.
+Now that you can read and write rows, you may want to learn how Copper wraps mutating requests in automatic [Transactions](transactions.md), or let [Query Builder](query-builder.md) write your column lists for you.

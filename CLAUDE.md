@@ -52,7 +52,8 @@ Model the prose on the Laravel docs. Concretely:
   - Handlers open with a grouped `var ( ctx = r.Context(); id = chttp.URLParams(r)["id"] )` block when they need several locals.
   - Errors: `cerrors.New(err, "failed to ...", map[string]any{...})` for wrapping; package sentinels stay `errors.New` so `errors.Is` works; handlers map sentinels to status codes with a `switch`.
   - Logging: injected `clogger.Logger`, `WithTags(...)`, error passed as the trailing argument, never formatted into the message.
-  - SQL: always `?` placeholders (csql rebinds per dialect); models are plain structs with `db:` tags; `id`/`created_at` tagged `,readonly`.
+  - SQL: always `?` placeholders (csql rebinds per dialect); models are plain structs with `db:` tags; `id`/`created_at` tagged `,readonly`. Never `SELECT *` — render column lists with `qb.Columns` from `csql/qb` in every SELECT example. Targeted single-column writes (`UPDATE ... SET fuel = ?`) stay explicit, since `qb.SetColumns` writes every column.
+  - Always write `any`, never `interface{}` — including when quoting copper APIs whose source predates the alias; the types are identical and `any` is the house style.
 - Omit import blocks in fragments; include them only in full-file examples. Never use `import (..)` elisions.
 - Every snippet must compile in context. If you can, verify by scaffolding a real project with the CLI and building.
 

@@ -15,7 +15,7 @@ logger.Error("Failed to launch rocket", err)
 Structured context comes from `WithTags`:
 
 ```go
-logger.WithTags(map[string]interface{}{
+logger.WithTags(map[string]any{
 	"rocketId": id,
 	"attempt":  attempt,
 }).Info("Launch scheduled")

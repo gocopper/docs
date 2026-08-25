@@ -23,15 +23,6 @@ DROP TABLE IF EXISTS rockets;
 ```
 {% endcode %}
 
-The files are embedded via `migrations/wire.go`, which `copper create` generates:
-
-{% code title="migrations/wire.go" %}
-```go
-//go:embed *.sql
-var Migrations embed.FS
-```
-{% endcode %}
-
 ### Running Migrations
 
 During development, you rarely need to think about migrations since `copper run` applies any pending ones before starting your application. If you would like to skip this, pass `-migrate=false`.
@@ -58,20 +49,16 @@ copper migrate -direction=down
 
 ```
 copper build
-./build/migrate.out    # apply pending migrations
-./build/app.out        # start the app
+./build/migrate.out -config config/prod.toml    # apply pending migrations
+./build/app.out -config config/prod.toml        # start the app
 ```
 
-Run the migrator as a deploy step before starting (or restarting) the app. Since migrations are embedded, `migrate.out` needs nothing but your config.
+Run the migrator as a deploy step before starting (or restarting) the app.
 
-### Configuration
+To roll back the most recent migration, set the direction with `-set`:
 
-Two keys under `[csql.migrations]` control behavior, mostly set for you by the CLI:
-
-```toml
-[csql.migrations]
-source = "embed"   # "embed" (compiled-in) or "dir" (./migrations on disk)
-direction = "up"   # "up" or "down"
+```
+./build/migrate.out -config config/prod.toml -set 'csql.migrations.direction="down"'
 ```
 
-`copper run` uses `source = "dir"` under the hood so that schema changes apply without rebuilding, while `migrate.out` defaults to the embedded files. You may also set either key at the command line with `-set`, for example `./build/migrate.out -set 'csql.migrations.direction="down"'`. The value is parsed as TOML, so the inner quotes matter.
+The value is parsed as TOML, so the inner quotes matter. All of the `[csql.migrations]` keys are listed in the [Configuration Reference](../reference/configuration.md).

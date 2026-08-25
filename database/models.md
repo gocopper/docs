@@ -18,7 +18,7 @@ type Rocket struct {
 ```
 {% endcode %}
 
-The `db:` tags are used both when scanning rows in [Queries](queries.md) and when generating SQL fragments with [Query Helpers](query-helpers.md).
+The `db:` tags are used both when scanning rows in [Queries](queries.md) and when generating SQL fragments with [Query Builder](query-builder.md).
 
 ### Nullable Columns
 
@@ -30,7 +30,7 @@ rocket.Note = cvars.Ptr("engine check complete")
 
 ### The readonly Modifier
 
-The `,readonly` modifier marks columns that are written once and never updated, such as `id` and `created_at`. Readonly columns are included when inserting but excluded when updating, which is enforced by the [Query Helpers](query-helpers.md) `SetColumns` and `SetValues` functions.
+The `,readonly` modifier marks columns that are written once and never updated, such as `id` and `created_at`. Readonly columns are included when inserting but excluded when updating, which is enforced by the [Query Builder](query-builder.md) `SetColumns` and `SetValues` functions.
 
 ### Tag Rules
 
@@ -62,4 +62,4 @@ func (c *LaunchCode) Scan(src any) error {
 
 ### Next
 
-Now that you have a model, you may want to read and write it with [Queries](queries.md), or generate the SQL fragments from its tags with [Query Helpers](query-helpers.md).
+Now that you have a model, you may want to read and write it with [Queries](queries.md), or generate the SQL fragments from its tags with [Query Builder](query-builder.md).

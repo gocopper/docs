@@ -9,7 +9,7 @@ You may wrap an error with `cerrors.New(cause, message, tags)`:
 ```go
 launch, err := s.queries.GetLaunch(ctx, id)
 if err != nil {
-	return nil, cerrors.New(err, "failed to get launch", map[string]interface{}{
+	return nil, cerrors.New(err, "failed to get launch", map[string]any{
 		"launchId": id,
 	})
 }
@@ -21,7 +21,7 @@ If you would like to create a new error rather than wrap one, pass a `nil` cause
 
 ```go
 if rocket.Fuel < required {
-	return cerrors.New(nil, "insufficient fuel for launch", map[string]interface{}{
+	return cerrors.New(nil, "insufficient fuel for launch", map[string]any{
 		"have": rocket.Fuel,
 		"need": required,
 	})

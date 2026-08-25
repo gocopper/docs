@@ -35,7 +35,7 @@
 * [Queries](database/queries.md)
 * [Transactions](database/transactions.md)
 * [Migrations](database/migrations.md)
-* [Query Helpers](database/query-helpers.md)
+* [Query Builder](database/query-builder.md)
 
 ## Frontend
 

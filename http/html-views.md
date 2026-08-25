@@ -87,7 +87,7 @@ func HTMLRenderFuncs() []chttp.HTMLRenderFunc {
 	return []chttp.HTMLRenderFunc{
 		{
 			Name: "currentUser",
-			Func: func(r *http.Request) (interface{}, error) {
+			Func: func(r *http.Request) (any, error) {
 				return func() *sessions.User {
 					return sessions.UserFromCtx(r.Context())
 				}, nil

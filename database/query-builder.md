@@ -1,4 +1,4 @@
-# Query Helpers
+# Query Builder
 
 Hand-written column lists are tedious to maintain and tend to drift out of sync with your models. The `csql/qb` package derives SQL fragments from your models' `db:` tags, so your queries stay correct as the struct changes.
 

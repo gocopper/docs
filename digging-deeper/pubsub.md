@@ -13,7 +13,7 @@ Both backends implement the same small interface:
 ```go
 type PubSub interface {
 	Subscribe(ctx context.Context, topic string, handler Handler) error
-	Publish(ctx context.Context, topic string, payload interface{}) error
+	Publish(ctx context.Context, topic string, payload any) error
 }
 ```
 
@@ -55,7 +55,7 @@ func NewTelemetry(p NewTelemetryParams) (*Telemetry, error) {
 	return t, nil
 }
 
-func (t *Telemetry) handleRocketLaunched(ctx context.Context, payload interface{}) error {
+func (t *Telemetry) handleRocketLaunched(ctx context.Context, payload any) error {
 	// ...
 	return nil
 }
@@ -65,10 +65,10 @@ Handlers run on managed background goroutines, and subscriptions remain active u
 
 ### Payloads Across Backends
 
-The local backend hands your handler the exact Go value you published. The Redis backend, however, serializes payloads as JSON, so handlers receive the decoded form (a `map[string]interface{}` for structs). If a handler needs the typed struct, you may convert it by marshaling and unmarshaling again:
+The local backend hands your handler the exact Go value you published. The Redis backend, however, serializes payloads as JSON, so handlers receive the decoded form (a `map[string]any` for structs). If a handler needs the typed struct, you may convert it by marshaling and unmarshaling again:
 
 ```go
-func (t *Telemetry) handleRocketLaunched(ctx context.Context, payload interface{}) error {
+func (t *Telemetry) handleRocketLaunched(ctx context.Context, payload any) error {
 	var event rockets.LaunchedEvent
 
 	raw, err := json.Marshal(payload)
