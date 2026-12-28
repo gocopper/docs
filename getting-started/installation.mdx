@@ -4,9 +4,17 @@ title: "Installation"
 
 Copper ships with a CLI that scaffolds projects, generates code, runs database migrations, and rebuilds your application as you work.
 
+### Requirements
+
+Before creating your first Copper application, make sure your local machine has the following:
+
+* Go 1.24 or newer.
+* [bun](https://bun.sh) or npm (which comes with [Node.js](https://nodejs.org)), for the default React frontend. You do not need either one if you create your application with `-frontend=none`.
+* A Postgres server, which new applications use by default. The [Database](#database) section below shows how to start one, or how to use SQLite instead.
+
 ### Installing the Copper CLI
 
-Before creating your first Copper application, make sure your local machine has Go 1.24 or newer installed. You may then install the CLI via `go install`:
+You may install the CLI via `go install`. Run the following command in your terminal:
 
 ```
 go install github.com/gocopper/cli/cmd/copper@latest
@@ -20,7 +28,7 @@ copper -h
 
 ### Troubleshooting
 
-If your shell can't find `copper`, your Go bin directory is not on your `PATH`. You may add it to your shell profile (`~/.zshrc` or `~/.bashrc`):
+If your shell can't find `copper`, your Go bin directory is not on your `PATH`. You may add the following line to the end of your shell profile (`~/.zshrc` or `~/.bashrc`), keeping what is already there:
 
 ```bash
 export PATH="$PATH:$(go env GOPATH)/bin"
@@ -30,10 +38,20 @@ After restarting your shell, `copper -h` should work as expected.
 
 ### Database
 
-New projects use Postgres, the P in the GRIP stack, so you should have a server running locally before creating one. If you have Docker installed, a single command starts a database that matches the scaffolded development config out of the box:
+New projects use Postgres, the P in the GRIP stack, so you should have a server running locally before running one. If you have Docker installed, the following command, run in your terminal, starts a database that matches the scaffolded development config out of the box:
 
 ```bash
 docker run -d --name copper-db -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:16
 ```
 
+You only need to run this once. If you have created the database before and it has since stopped, you may start it again with the following command:
+
+```bash
+docker start copper-db
+```
+
 If you would prefer zero setup, you may pass `-storage sqlite3` to `copper create`, or `-storage none` if you don't need a database at all.
+
+### Next Steps
+
+Continue with the [tutorial](/getting-started/tutorial) to build your first application.

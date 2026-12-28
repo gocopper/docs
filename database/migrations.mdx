@@ -25,13 +25,15 @@ DROP TABLE IF EXISTS rockets;
 
 ### Running Migrations
 
-During development, you rarely need to think about migrations since `copper run` applies any pending ones before starting your application. If you would like to skip this, pass `-migrate=false`.
+During development, you rarely need to think about migrations since `copper run` applies any pending ones before starting your application. With `-watch`, this happens only when the command starts, so you should restart it after adding a migration. If a migration fails, `copper run` exits with an error without starting your application. If you would like to skip migrations, pass `-migrate=false`.
 
 You may also run migrations on their own:
 
 ```
 copper migrate
 ```
+
+The command exits with an error if a migration fails.
 
 To roll back, pass the direction:
 

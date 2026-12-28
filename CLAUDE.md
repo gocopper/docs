@@ -84,7 +84,7 @@ Hard-won corrections; do not reintroduce these errors:
 - **`copper build` does not run the frontend build.** It embeds whatever is already in `web/build`; run `cd web && bun run build` (or npm) first.
 - HTML responses use `chttp.HTMLReaderWriter` (scaffolded field name `html`), not `JSONReaderWriter`.
 - With `base_path` set, route declarations **include** the prefix; Copper strips it at registration and skips routes without it.
-- `copper run -watch` only watches `pkg/**/*.go` and `web/wire.go`; migrations run only on the first run of the command.
+- `copper run -watch` watches Go files under `pkg/`, `cmd/<target>` and `cmd/migrate`, plus `web/wire.go`; migrations run only after its first successful build.
 - `cconfig`: the extending file wins on key collisions, and **earlier** entries in `extends` beat later ones. `-set` values are parsed as TOML, so strings need quoting: `-set 'csql.dialect="pgx"'`. Config files are Go templates: `{{ .EnvVars.X }}` and `{{ exec "cmd" }}`.
 - `clogger`: `level_filter` is an **allow-list**, not a threshold; `redact_fields` works in JSON format only.
 - `csql.TxMiddleware` skips GET/HEAD/OPTIONS; commits on 2xx/3xx, rolls back on ≥400; a failed commit on a 2xx becomes a 500. `copper migrate -direction=down` reverts exactly one migration.

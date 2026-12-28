@@ -4,27 +4,34 @@ title: "Tutorial: Your First App"
 
 In this tutorial, we'll build **rocketlog**, a small application on the [GRIP stack](/) that tracks a fleet of rockets. Along the way, you'll touch every layer of a Copper application: migrations, queries, routing, and a React page rendered from your Go handlers.
 
-You'll need the [Copper CLI installed](/getting-started/installation) and Postgres running. If you don't have Postgres handy, Docker can start one:
-
-```bash
-docker run -d --name rocketlog-db -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:16
-```
+You'll need the [Copper CLI installed](/getting-started/installation). If you would like to use Postgres, the default, you also need the server from the [installation page](/getting-started/installation#database) running. Otherwise, you may use SQLite, which needs no server.
 
 ### Creating the Project
 
-Let's create the project and start it in watch mode:
+Let's create the project. If you are using Postgres, run the following command in your terminal:
 
 ```
 copper create github.com/gocopper/rocketlog
+```
+
+If you are using SQLite, run this command instead:
+
+```
+copper create -storage sqlite3 github.com/gocopper/rocketlog
+```
+
+Next, move into the new `rocketlog` directory and start the application in watch mode:
+
+```
 cd rocketlog
 copper run -watch
 ```
 
-Once it starts, your application will be accessible in your browser at [http://localhost:5901](http://localhost:5901). Leave `copper run -watch` running while you work; it rebuilds and restarts the application whenever you save a Go file under `pkg/`, and the Vite dev server hot-reloads your React changes.
+Once it starts, your application will be accessible in your browser at [http://localhost:5901](http://localhost:5901). Leave `copper run -watch` running while you work; it rebuilds and restarts the application whenever you save a Go file under `pkg/`, and the Vite dev server hot-reloads your React changes. You may see build errors while you are partway through a step, which clear once the step is complete. Run any other commands in a second terminal, from inside the `rocketlog` directory. All file paths below are relative to that directory.
 
 ### Defining the Schema
 
-New projects come with an empty first migration. Let's add a `rockets` table to it:
+New projects come with an empty first migration in `migrations/0001_initial.sql`. Let's add a `rockets` table to it. If you are using Postgres, replace the contents of the file with the following:
 
 ```sql migrations/0001_initial.sql
 -- +migrate Up
@@ -39,18 +46,33 @@ CREATE TABLE rockets (
 DROP TABLE rockets;
 ```
 
-`copper run` applies pending migrations each time it starts, so restart it (or run `copper migrate`) to create the table. Later migrations get their own sequentially numbered files; see [Migrations](/database/migrations) for more.
+If you are using SQLite, replace the contents of the file with this version instead:
+
+```sql migrations/0001_initial.sql
+-- +migrate Up
+CREATE TABLE rockets (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'ready',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- +migrate Down
+DROP TABLE rockets;
+```
+
+`copper run` applies pending migrations when it starts, not when you save a SQL file. To create the table, press `Ctrl+C` in the first terminal and then run `copper run -watch` again. Later migrations get their own sequentially numbered files; see [Migrations](/database/migrations) for more.
 
 ### Scaffolding the Feature Package
 
-Each feature in a Copper application lives in its own package under `pkg/`. Let's scaffold one for rockets, along with a queries struct for database access:
+Each feature in a Copper application lives in its own package under `pkg/`. Let's scaffold one for rockets, along with a queries struct for database access. Run the following commands in your second terminal:
 
 ```
 copper scaffold:pkg rockets
 copper scaffold:queries rockets
 ```
 
-This creates `pkg/rockets/` with `models.go`, `queries.go`, and `wire.go`, and registers the package with the application. Next, define the model:
+This creates `pkg/rockets/` with `models.go`, `queries.go`, and `wire.go`, and registers the package with the application. Next, define the model by replacing the contents of `pkg/rockets/models.go` with the following:
 
 ```go pkg/rockets/models.go
 package rockets
@@ -69,9 +91,29 @@ The `db` tags map database columns to fields, while the `json` tags shape the pr
 
 ### Writing Queries
 
-Now let's add two methods to the scaffolded `Queries` struct:
+Now let's add two methods to the scaffolded `Queries` struct. Replace the contents of `pkg/rockets/queries.go` with the following, which keeps the scaffolded code and adds `ListRockets` and `InsertRocket`:
 
 ```go pkg/rockets/queries.go
+package rockets
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/gocopper/copper/csql"
+	"github.com/gocopper/copper/csql/qb"
+)
+
+func NewQueries(querier csql.Querier) *Queries {
+	return &Queries{
+		querier: querier,
+	}
+}
+
+type Queries struct {
+	querier csql.Querier
+}
+
 func (q *Queries) ListRockets(ctx context.Context) ([]Rocket, error) {
 	query := fmt.Sprintf("SELECT %s FROM rockets ORDER BY created_at DESC", qb.Columns(Rocket{}))
 
@@ -94,19 +136,29 @@ func (q *Queries) InsertRocket(ctx context.Context, name string) error {
 }
 ```
 
-You may write placeholders as `?` regardless of your database; Copper rebinds them to the right style (`$1` for Postgres) automatically. The `qb.Columns` helper (from `github.com/gocopper/copper/csql/qb`) renders the column list from the model's `db:` tags, so the query never drifts from the struct; see [Query Builder](/database/query-builder) for more.
+You may write placeholders as `?` regardless of your database; Copper rebinds them to the right style (`$1` for Postgres) automatically. The `qb.Columns` helper renders the column list from the model's `db:` tags, so the query never drifts from the struct; see [Query Builder](/database/query-builder) for more.
 
 ### Adding Routes
 
-Next, scaffold a router for the package:
+Next, scaffold a router for the package by running the following command in your second terminal:
 
 ```
 copper scaffold:router rockets
 ```
 
-This creates `pkg/rockets/router.go` and registers it in `pkg/app/handler.go`. The scaffolded router only receives a logger, but our handlers also need the queries and the Inertia renderer. Add them to `NewRouterParams`, and Copper's dependency injection provides them:
+This creates `pkg/rockets/router.go` and registers it in `pkg/app/handler.go`. The scaffolded router only receives a logger, but our handlers also need the queries and the Inertia renderer. We also need to declare two routes and their handlers, one to render the page and one to handle the form. Replace the contents of `pkg/rockets/router.go` with the following:
 
 ```go pkg/rockets/router.go
+package rockets
+
+import (
+	"net/http"
+
+	"github.com/gocopper/copper/chttp"
+	"github.com/gocopper/copper/clogger"
+	"github.com/gocopper/pkg/inertia"
+)
+
 type NewRouterParams struct {
 	Queries *Queries
 	Inertia *inertia.Renderer
@@ -126,13 +178,7 @@ type Router struct {
 	inertia *inertia.Renderer
 	logger  clogger.Logger
 }
-```
 
-There is no registration or container configuration to write. Since dependencies are resolved at compile time, Copper sees the new fields and provides them automatically. To learn more, see [Dependency Injection](/architecture/dependency-injection).
-
-Now let's declare the routes and handlers, one to render the page and one to handle the form:
-
-```go pkg/rockets/router.go
 func (ro *Router) Routes() []chttp.Route {
 	return []chttp.Route{
 		{
@@ -185,11 +231,13 @@ func (ro *Router) HandleCreateRocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+There is no registration or container configuration to write for the new fields in `NewRouterParams`. Since dependencies are resolved at compile time, Copper sees them and provides them automatically. To learn more, see [Dependency Injection](/architecture/dependency-injection).
+
 `ReadForm` decodes the request and enforces the `valid` tags. If validation fails, it flashes the validation error and returns `false`, and the redirect sends the user back to the form. This POST-then-redirect shape is the standard Inertia flow; see [Inertia](/frontend/inertia) for the details.
 
 ### Building the Page
 
-The `Component: "rockets"` above resolves to `web/src/pages/rockets.tsx`. Let's create it:
+The `Component: "rockets"` above resolves to `web/src/pages/rockets.tsx`. Let's create this new file with the following contents:
 
 ```tsx web/src/pages/rockets.tsx
 import { useForm } from "@inertiajs/react";
@@ -233,7 +281,7 @@ The props come straight from your handler, so there is no fetch call or API clie
 
 ### Trying It Out
 
-Open [http://localhost:5901/rockets](http://localhost:5901/rockets), type a name, and add a rocket. The list updates instantly. If you submit an empty name, `valid:"required"` rejects it and the redirect brings you back.
+Open [http://localhost:5901/rockets](http://localhost:5901/rockets), where you will see an empty list. Type a name and add a rocket, and it appears in the list. If you submit an empty name, `valid:"required"` rejects it and the redirect brings you back.
 
 You've now built a full-stack feature, from the database to React, without writing an API.
 

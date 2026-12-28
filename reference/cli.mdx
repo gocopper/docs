@@ -10,7 +10,7 @@ The `copper` CLI scaffolds projects, builds binaries, runs your app with hot rel
 copper create [-frontend=] [-storage=] github.com/user/myapp
 ```
 
-Creates a new project in `./myapp` (the last segment of the module path).
+Creates a new project in `./myapp` (the last segment of the module path). The default frontend needs bun or npm, and the command stops before creating any files if neither is installed.
 
 | Flag        | Default         | Options                              |
 | ----------- | --------------- | ------------------------------------ |
@@ -25,7 +25,7 @@ With the default stack you get a React + Inertia + Vite frontend and a Postgres-
 copper run [target] [-migrate] [-web] [-watch]
 ```
 
-Builds and runs a target from `cmd/`, defaulting to `app`. On the first run, it also runs database migrations and starts the Vite dev server.
+Builds and runs a target from `cmd/`, defaulting to `app`. After the first successful build, it also runs database migrations and starts the Vite dev server.
 
 | Flag       | Default                          | Description                                  |
 | ---------- | -------------------------------- | -------------------------------------------- |
@@ -37,7 +37,15 @@ Builds and runs a target from `cmd/`, defaulting to `app`. On the first run, it 
 `-migrate` only exists in projects with a `cmd/migrate` target, and `-web` only in projects with a `web/` frontend.
 </Note>
 
-With `-watch`, Copper watches `.go` files under `pkg/` (and `web/wire.go`), debounces changes, then rebuilds and restarts the target, sending desktop notifications on build success and failure.
+With `-watch`, Copper watches `.go` files under `pkg/`, the target's directory in `cmd/`, and `cmd/migrate` (when migrations are enabled), as well as `web/wire.go`. It debounces changes, then rebuilds and restarts the target, sending desktop notifications on build success and failure. A build error does not end the command, so you may fix the code and save it again. Migrations are not run again on these restarts.
+
+The command exits with an error, with or without `-watch`, in the following cases:
+
+* A database migration fails. The target is not started, and if Postgres can't be reached, Copper suggests how to start it.
+* The application's port is already in use (when running `app`), or the Vite dev server's port is (when starting it).
+* The Vite dev server stops.
+
+To change the application's port, set `port` under `[chttp]` in `config/base.toml`. To change the dev server's port, you must set both `server.port` in `web/vite.config.ts` and `host` under `[vitejs]` in `config/dev.toml`, for example `host = "http://localhost:3001"`.
 
 ```
 copper run              # runs app with migrations and web
@@ -63,7 +71,7 @@ copper build --only=app,migrate
 copper migrate [-direction=up|down]
 ```
 
-Builds the `migrate` target and runs database migrations.
+Builds the `migrate` target and runs database migrations. It exits with an error if a migration fails.
 
 | Flag         | Default | Description                                    |
 | ------------ | ------- | ---------------------------------------------- |

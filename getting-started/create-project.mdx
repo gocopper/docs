@@ -10,13 +10,15 @@ copper create github.com/gocopper/rocketlog
 
 This scaffolds a complete application into `./rocketlog` on the [GRIP stack](/): a **G**olang server and **R**eact frontend, connected by **I**nertia and backed by **P**ostgres with migrations. GRIP is the stack Copper is optimized for, and every piece can be swapped using the flags below.
 
-Once the project is created, you can start it in watch mode:
+The default frontend needs [bun](https://bun.sh) or npm. If you have neither, `copper create` stops before creating any files and asks you to install one or pass `-frontend=none`.
+
+Once the project is created, you can start it in watch mode. With the default storage, the [Postgres server](/getting-started/installation#database) must be running:
 
 ```
 cd rocketlog && copper run -watch
 ```
 
-Your application is now accessible in your browser at [http://localhost:5901](http://localhost:5901). Copper rebuilds and restarts it whenever you save a Go file under `pkg/`, and the Vite dev server runs alongside on port 3000 so that frontend changes hot-reload as well.
+Your application is now accessible in your browser at [http://localhost:5901](http://localhost:5901). Copper rebuilds and restarts it whenever you save a Go file under `pkg/`, and the Vite dev server runs alongside on port 3000 so that frontend changes hot-reload as well. If either port is already in use, `copper run` stops and tells you which port it is and how to [change it](/reference/cli#copper-run).
 
 ### Choosing a Frontend
 
