@@ -4,29 +4,15 @@ title: "Background Jobs"
 
 The `cjobs` package (from [gocopper/pkg](https://github.com/gocopper/pkg)) saves work in your application's database and runs it in the background. A failed job is tried again, and a job that was running when your application died is picked up later. Jobs require Postgres, using the `pgx` or `postgres` dialect; with any other database, your application will not start.
 
-<Warning>
-A job may run more than once, for example when the application dies after the work is done but before the result is saved. Every handler must therefore be [safe to repeat](#writing-handlers-that-are-safe-to-repeat).
-</Warning>
+### Running Your First Job
 
-### Installing the Package
-
-In a [new application](/getting-started/create-project) that uses the default Postgres storage, install the package along with [`cpubsub`](/digging-deeper/pubsub), which it uses to start new jobs without delay:
+The package keeps its jobs in a table, so your application needs one migration. In a [new application](/getting-started/create-project) that uses the default Postgres storage, download the migration into your `migrations/` directory under the next free number:
 
 ```
-go get github.com/gocopper/pkg/cjobs github.com/gocopper/pkg/cpubsub
+curl -fsSL -o migrations/0002_cjobs.sql https://raw.githubusercontent.com/gocopper/pkg/main/cjobs/migration.sql
 ```
 
-The package keeps its jobs in a table, and it ships the migration for it. Copy that migration into your `migrations/` directory under the next free number:
-
-```
-cat "$(go list -m -f '{{.Dir}}' github.com/gocopper/pkg)/cjobs/migration.sql" > migrations/0002_cjobs.sql
-```
-
-`copper run` will apply it the next time you start your application.
-
-### Writing a Handler
-
-Each kind of job has a handler that names the kind and does its work. Let's write one that counts down to a launch:
+Each kind of job has a handler that names the kind and does its work. Let's write one for a launch countdown:
 
 ```go pkg/launches/countdown.go
 package launches
@@ -38,10 +24,6 @@ import (
 	"github.com/gocopper/pkg/cjobs"
 )
 
-type CountdownParams struct {
-	Rocket string `json:"rocket"`
-}
-
 type CountdownHandler struct {
 	Logger clogger.Logger
 }
@@ -51,15 +33,7 @@ func (h *CountdownHandler) Kind() cjobs.Kind {
 }
 
 func (h *CountdownHandler) Run(ctx context.Context, job *cjobs.Job) error {
-	var params CountdownParams
-
-	if err := job.Decode(&params); err != nil {
-		return cjobs.NoRetry(err)
-	}
-
-	h.Logger.WithTags(map[string]any{
-		"rocket": params.Rocket,
-	}).Info("Counting down")
+	h.Logger.Info("Counting down")
 
 	return nil
 }
@@ -88,8 +62,6 @@ func NewJobRegistry(countdown *CountdownHandler) cjobs.Registry {
 	}
 }
 ```
-
-### Running Jobs
 
 The `cjobs.Runner` runs your jobs, and it is started alongside the HTTP server. In `cmd/app/wire.go`, have `InitServer` return both, and add the three new modules to the existing set:
 
@@ -125,9 +97,7 @@ if err != nil {
 app.Start(runners.Server, runners.Jobs)
 ```
 
-### Adding Jobs
-
-You may add a job from anywhere in your application using a `*cjobs.Queue`. For example, add it to the router in `pkg/app`, along with a new route:
+You may add a job from anywhere in your application using a `*cjobs.Queue`. For our countdown, add the queue to the router in `pkg/app`, along with a new route:
 
 ```go pkg/app/router.go
 type NewRouterParams struct {
@@ -163,8 +133,7 @@ func (ro *Router) Routes() []chttp.Route {
 
 func (ro *Router) HandleStartCountdown(w http.ResponseWriter, r *http.Request) {
 	_, err := ro.queue.Add(r.Context(), cjobs.AddParams{
-		Kind:    "countdown",
-		Payload: launches.CountdownParams{Rocket: "Falcon"},
+		Kind: "countdown",
 	})
 	if err != nil {
 		ro.logger.Error("Failed to add countdown job", err)
@@ -185,9 +154,31 @@ curl -X POST http://localhost:5901/api/countdowns
 
 The `Counting down` message will appear in your application's logs.
 
-`Add` uses the transaction in the context, if there is one, such as the one opened by [`csql.TxMiddleware`](/database/transactions) or `InTx`. The job then exists only if that transaction commits, so a job is never run for data that was rolled back.
+### Passing Data to a Job
 
-The `Payload` is saved as JSON. In addition, you may set `StartAt` to delay a job, and `Record` to name what it belongs to so that you can [list its jobs](#looking-up-jobs) later:
+A job may carry a payload, which is saved as JSON. Let's tell the countdown which rocket is launching by reading it in the handler with `Decode`:
+
+```go pkg/launches/countdown.go
+type CountdownParams struct {
+	Rocket string `json:"rocket"`
+}
+
+func (h *CountdownHandler) Run(ctx context.Context, job *cjobs.Job) error {
+	var params CountdownParams
+
+	if err := job.Decode(&params); err != nil {
+		return cjobs.NoRetry(err)
+	}
+
+	h.Logger.WithTags(map[string]any{
+		"rocket": params.Rocket,
+	}).Info("Counting down")
+
+	return nil
+}
+```
+
+Then, set the `Payload` where you add the job. In addition, you may set `StartAt` to delay a job, and `Record` to name what it belongs to so that you can [list its jobs](#looking-up-jobs) later:
 
 ```go
 job, err := ro.queue.Add(ctx, cjobs.AddParams{
@@ -198,7 +189,13 @@ job, err := ro.queue.Add(ctx, cjobs.AddParams{
 })
 ```
 
+`Add` uses the transaction in the context, if there is one, such as the one opened by [`csql.TxMiddleware`](/database/transactions) or `InTx`. The job then exists only if that transaction commits, so a job is never run for data that was rolled back.
+
 ### Writing Handlers That Are Safe to Repeat
+
+<Warning>
+A job may run more than once, for example when the application dies after the work is done but before the result is saved. Every handler must therefore be safe to repeat.
+</Warning>
 
 A job keeps the same ID through all of its tries, so you may use it to remember what has already been done. Suppose a job adds fuel to a rocket. Running a plain `UPDATE` twice would add the fuel twice, so we first record the refueling under the job's ID:
 
