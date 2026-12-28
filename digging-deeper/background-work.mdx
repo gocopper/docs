@@ -60,6 +60,10 @@ func main() {
 
 A runner is anything with a `Run() error` method (the `copper.Runner` interface). Both binaries share one dependency graph, and `copper build` compiles every target under `cmd/`, so deploying the worker is simply deploying another binary from the same codebase.
 
+### Jobs That Must Not Be Lost
+
+A goroutine disappears if your application stops before it finishes. For work that must survive a restart or be tried again when it fails, you may save it as a job in Postgres instead. See [Background Jobs](/digging-deeper/background-jobs).
+
 ### Work Tied to a Transaction
 
 Sometimes background work should only happen if the surrounding database transaction commits, such as sending an email or publishing an event. In that case, register the work with `querier.OnCommit` instead of acting immediately; if the transaction rolls back, the callback never runs. To learn more, see [Transactions](/database/transactions).

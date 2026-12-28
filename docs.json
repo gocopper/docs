@@ -75,6 +75,7 @@
           "digging-deeper/pubsub",
           "digging-deeper/metrics",
           "digging-deeper/background-work",
+          "digging-deeper/background-jobs",
           "digging-deeper/testing",
           "digging-deeper/deployment",
           "digging-deeper/docker"

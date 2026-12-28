@@ -1,0 +1,499 @@
+---
+title: "Background Jobs"
+---
+
+The `cjobs` package (from [gocopper/pkg](https://github.com/gocopper/pkg)) saves work in your application's database and runs it in the background. A failed job is tried again, and a job that was running when your application died is picked up later. Jobs require Postgres, using the `pgx` or `postgres` dialect; with any other database, your application will not start.
+
+<Warning>
+A job may run more than once, for example when the application dies after the work is done but before the result is saved. Every handler must therefore be [safe to repeat](#writing-handlers-that-are-safe-to-repeat).
+</Warning>
+
+### Installing the Package
+
+In a [new application](/getting-started/create-project) that uses the default Postgres storage, install the package along with [`cpubsub`](/digging-deeper/pubsub), which it uses to start new jobs without delay:
+
+```
+go get github.com/gocopper/pkg/cjobs github.com/gocopper/pkg/cpubsub
+```
+
+The package keeps its jobs in a table, and it ships the migration for it. Copy that migration into your `migrations/` directory under the next free number:
+
+```
+cat "$(go list -m -f '{{.Dir}}' github.com/gocopper/pkg)/cjobs/migration.sql" > migrations/0002_cjobs.sql
+```
+
+`copper run` will apply it the next time you start your application.
+
+### Writing a Handler
+
+Each kind of job has a handler that names the kind and does its work. Let's write one that counts down to a launch:
+
+```go pkg/launches/countdown.go
+package launches
+
+import (
+	"context"
+
+	"github.com/gocopper/copper/clogger"
+	"github.com/gocopper/pkg/cjobs"
+)
+
+type CountdownParams struct {
+	Rocket string `json:"rocket"`
+}
+
+type CountdownHandler struct {
+	Logger clogger.Logger
+}
+
+func (h *CountdownHandler) Kind() cjobs.Kind {
+	return cjobs.Kind{Name: "countdown"}
+}
+
+func (h *CountdownHandler) Run(ctx context.Context, job *cjobs.Job) error {
+	var params CountdownParams
+
+	if err := job.Decode(&params); err != nil {
+		return cjobs.NoRetry(err)
+	}
+
+	h.Logger.WithTags(map[string]any{
+		"rocket": params.Rocket,
+	}).Info("Counting down")
+
+	return nil
+}
+```
+
+The job is done when `Run` returns `nil`. Returning an error, or panicking, makes it run again later.
+
+Next, gather your handlers in a `cjobs.Registry` and provide both to wire:
+
+```go pkg/launches/wire.go
+package launches
+
+import (
+	"github.com/gocopper/pkg/cjobs"
+	"github.com/google/wire"
+)
+
+var WireModule = wire.NewSet(
+	wire.Struct(new(CountdownHandler), "*"),
+	NewJobRegistry,
+)
+
+func NewJobRegistry(countdown *CountdownHandler) cjobs.Registry {
+	return cjobs.Registry{
+		Handlers: []cjobs.Handler{countdown},
+	}
+}
+```
+
+### Running Jobs
+
+The `cjobs.Runner` runs your jobs, and it is started alongside the HTTP server. In `cmd/app/wire.go`, have `InitServer` return both, and add the three new modules to the existing set:
+
+```go cmd/app/wire.go
+type Runners struct {
+	Server *chttp.Server
+	Jobs   *cjobs.Runner
+}
+
+func InitServer(*copper.App) (*Runners, error) {
+	panic(
+		wire.Build(WireModule),
+	)
+}
+
+var WireModule = wire.NewSet(
+	// ... the providers that are already here
+	cpubsub.WireModuleLocal,
+	cjobs.WireModule,
+	launches.WireModule,
+	wire.Struct(new(Runners), "*"),
+)
+```
+
+The file also needs imports for `github.com/gocopper/pkg/cjobs`, `github.com/gocopper/pkg/cpubsub`, and your `pkg/launches` package. Then, start both runners in `main.go`:
+
+```go cmd/app/main.go
+runners, err := InitServer(app)
+if err != nil {
+	log.Fatalln("Failed to init server: ", err.Error())
+}
+
+app.Start(runners.Server, runners.Jobs)
+```
+
+### Adding Jobs
+
+You may add a job from anywhere in your application using a `*cjobs.Queue`. For example, add it to the router in `pkg/app`, along with a new route:
+
+```go pkg/app/router.go
+type NewRouterParams struct {
+	Inertia *inertia.Renderer
+	Queue   *cjobs.Queue
+	Logger  clogger.Logger
+}
+
+func NewRouter(p NewRouterParams) *Router {
+	return &Router{
+		inertia: p.Inertia,
+		queue:   p.Queue,
+		logger:  p.Logger,
+	}
+}
+
+type Router struct {
+	inertia *inertia.Renderer
+	queue   *cjobs.Queue
+	logger  clogger.Logger
+}
+
+func (ro *Router) Routes() []chttp.Route {
+	return []chttp.Route{
+		// ... the routes that are already here
+		{
+			Path:    "/api/countdowns",
+			Methods: []string{http.MethodPost},
+			Handler: ro.HandleStartCountdown,
+		},
+	}
+}
+
+func (ro *Router) HandleStartCountdown(w http.ResponseWriter, r *http.Request) {
+	_, err := ro.queue.Add(r.Context(), cjobs.AddParams{
+		Kind:    "countdown",
+		Payload: launches.CountdownParams{Rocket: "Falcon"},
+	})
+	if err != nil {
+		ro.logger.Error("Failed to add countdown job", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusAccepted)
+}
+```
+
+Start your application and send a request to the new route:
+
+```
+copper run
+curl -X POST http://localhost:5901/api/countdowns
+```
+
+The `Counting down` message will appear in your application's logs.
+
+`Add` uses the transaction in the context, if there is one, such as the one opened by [`csql.TxMiddleware`](/database/transactions) or `InTx`. The job then exists only if that transaction commits, so a job is never run for data that was rolled back.
+
+The `Payload` is saved as JSON. In addition, you may set `StartAt` to delay a job, and `Record` to name what it belongs to so that you can [list its jobs](#looking-up-jobs) later:
+
+```go
+job, err := ro.queue.Add(ctx, cjobs.AddParams{
+	Kind:    "countdown",
+	Payload: launches.CountdownParams{Rocket: "Falcon"},
+	StartAt: time.Now().Add(time.Hour),
+	Record:  "rocket:falcon",
+})
+```
+
+### Writing Handlers That Are Safe to Repeat
+
+A job keeps the same ID through all of its tries, so you may use it to remember what has already been done. Suppose a job adds fuel to a rocket. Running a plain `UPDATE` twice would add the fuel twice, so we first record the refueling under the job's ID:
+
+```sql migrations/0003_create_refuels.sql
+-- +migrate Up
+CREATE TABLE refuels (
+    job_id    TEXT PRIMARY KEY,
+    rocket_id TEXT NOT NULL,
+    amount    BIGINT NOT NULL
+);
+
+-- +migrate Down
+DROP TABLE refuels;
+```
+
+The handler then adds the fuel only if the record is new, and does both in one transaction:
+
+```go pkg/launches/refuel.go
+type RefuelParams struct {
+	RocketID string `json:"rocket_id"`
+	Amount   int64  `json:"amount"`
+}
+
+type RefuelHandler struct {
+	Querier csql.Querier
+}
+
+func (h *RefuelHandler) Kind() cjobs.Kind {
+	return cjobs.Kind{Name: "refuel"}
+}
+
+func (h *RefuelHandler) Run(ctx context.Context, job *cjobs.Job) error {
+	var params RefuelParams
+
+	if err := job.Decode(&params); err != nil {
+		return cjobs.NoRetry(err)
+	}
+
+	return h.Querier.InTx(ctx, func(ctx context.Context) error {
+		const insert = `
+		INSERT INTO refuels (job_id, rocket_id, amount) VALUES (?, ?, ?)
+		ON CONFLICT (job_id) DO NOTHING`
+
+		res, err := h.Querier.Exec(ctx, insert, job.ID, params.RocketID, params.Amount)
+		if err != nil {
+			return cerrors.New(err, "failed to record refuel", nil)
+		}
+
+		inserted, err := res.RowsAffected()
+		if err != nil {
+			return cerrors.New(err, "failed to read affected rows", nil)
+		}
+
+		if inserted == 0 {
+			return nil
+		}
+
+		const update = `UPDATE rockets SET fuel = fuel + ? WHERE id = ?`
+
+		_, err = h.Querier.Exec(ctx, update, params.Amount, params.RocketID)
+		if err != nil {
+			return cerrors.New(err, "failed to add fuel", nil)
+		}
+
+		return nil
+	})
+}
+```
+
+A handler's context carries no transaction, which is why this one opens its own with `InTx`. For work outside your database, such as calling another service, consider passing `job.ID` to it as an idempotency key.
+
+### Retrying Failed Tries
+
+A job is tried up to 10 times. It waits 10 seconds after the first failed try and twice as long after each one that follows, up to an hour. An error, a panic, and a try that is cut off by a crash all count as failed tries. After the last one, the job is saved as `failed` with its last error. You may change the number of tries for a kind using `MaxTries`.
+
+If trying again cannot help, wrap the error in `NoRetry` so that the job fails at once:
+
+```go
+return cjobs.NoRetry(err)
+```
+
+If the job is simply not ready yet, for instance because another service is still working, return `CheckLater`. The job will run again after the given time (at least a second) without using up a try:
+
+```go
+return cjobs.CheckLater(time.Minute)
+```
+
+### Limiting the Time of a Try
+
+Each try may take 30 seconds, after which its context is cancelled. You may change this with `Timeout`:
+
+```go
+func (h *CountdownHandler) Kind() cjobs.Kind {
+	return cjobs.Kind{
+		Name:     "countdown",
+		MaxTries: 3,
+		Timeout:  5 * time.Minute,
+	}
+}
+```
+
+Your handler must stop when its context is cancelled, so pass the context on to everything it calls. Go cannot stop a handler that ignores its context: the job stays running and keeps its place among the running jobs until `Run` returns. In addition, the context is cancelled if your application may have lost the job because it cannot reach the database. A handler that carries on at that point may run at the same time as the new try elsewhere, even if its kind has a limit of one.
+
+### Setting Priorities and Limits
+
+When several kinds have jobs ready, the kind with the higher `Priority` goes first. The default is `0`, and it may be negative. A ready job's priority rises by one for every 10 minutes it waits, so low-priority jobs are not starved. `Limit` caps how many jobs of a kind run at once, counted across every copy of your application:
+
+```go
+cjobs.Kind{
+	Name:     "telemetry-import",
+	Priority: -1,
+	Limit:    1,
+}
+```
+
+Separately, each copy of your application runs at most 4 jobs at once. You may change this in your configuration:
+
+```toml config/base.toml
+[cjobs]
+max_concurrency = 8
+```
+
+Jobs are saved with the name of their kind, so renaming a kind leaves its saved jobs waiting for the old name.
+
+### Preventing Duplicate Work
+
+You may set a `Key` to name a piece of work, so that asking for it several times does not do it several times:
+
+```go
+job, err := ro.queue.Add(ctx, cjobs.AddParams{
+	Kind:    "telemetry-import",
+	Payload: ImportParams{RocketID: rocketID},
+	Key:     rocketID,
+})
+```
+
+Keys are separate for each kind, and they behave as follows:
+
+- While a job with the key is waiting (including between tries), adding another updates that job and returns it. It takes the new payload and record, and the earlier of the two start times.
+- While one is running, adding another creates a single waiting job that starts after the running one has ended, however many times you ask.
+- If the running job has to be tried again instead, it takes over the new payload, and the waiting job is `cancelled` with its `Replaced` field set.
+
+A key has no effect once its job has ended, so adding it again creates a new job.
+
+### Cancelling Jobs
+
+To cancel a job, pass its ID to `Cancel`:
+
+```go
+err := ro.queue.Cancel(ctx, job.ID)
+```
+
+A waiting job is cancelled at once and never starts. A running job finishes its current try, since its context is not cancelled, and is then `cancelled` whatever the result. Cancelling a job that has already ended does nothing.
+
+### Handling Final Failures
+
+If you would like to be told when a job finally fails, set `OnFailed` on your registry. It is one function for all kinds:
+
+```go pkg/launches/wire.go
+func NewJobRegistry(countdown *CountdownHandler, logger clogger.Logger) cjobs.Registry {
+	return cjobs.Registry{
+		Handlers: []cjobs.Handler{countdown},
+		OnFailed: func(ctx context.Context, job *cjobs.Job) error {
+			logger.WithTags(map[string]any{
+				"id":   job.ID,
+				"kind": job.Kind,
+			}).Warn("Notifying mission control of a failed job", nil)
+
+			return nil
+		},
+	}
+}
+```
+
+It is called once, after the failure is saved, and an error or panic inside it is only logged. The call is missed if your application dies at that moment, so list the jobs in the `failed` state if you must find every one. To give a failed job all of its tries again, use `RunAgain`:
+
+```go
+job, err := ro.queue.RunAgain(ctx, id)
+```
+
+It returns an error wrapping `cjobs.ErrNotFound`, `cjobs.ErrNotFailed`, or `cjobs.ErrAlreadyWaiting` (another job with the same key will do the work) when the job cannot be run again.
+
+### Looking Up Jobs
+
+The queue can find a single job, or list and count the jobs that match a filter:
+
+```go
+job, err := ro.queue.Get(ctx, id)
+
+failed, err := ro.queue.List(ctx, cjobs.ListParams{
+	Filter: cjobs.Filter{State: cjobs.StateFailed},
+	Limit:  20,
+})
+
+waiting, err := ro.queue.Count(ctx, cjobs.Filter{
+	Kind:  "countdown",
+	State: cjobs.StateWaiting,
+})
+```
+
+A job is in one of five states: `waiting`, `running`, `done`, `failed`, or `cancelled`. `List` returns the newest jobs first, up to 100 unless you set `Limit`, and you may filter by `State`, `Kind`, and `Record`. The `LastError` of a job holds the error of its latest failed try, with anything after the host removed from web addresses.
+
+### Listening for Changes
+
+To react when a job is added or changes state, call `Listen` while your application starts, for example in a constructor:
+
+```go
+err := p.Queue.Listen(context.Background(), func(ctx context.Context, event cjobs.Event) error {
+	if event.State == cjobs.StateDone && event.Record != "" {
+		p.Logger.WithTags(map[string]any{
+			"record": event.Record,
+		}).Info("Job finished")
+	}
+
+	return nil
+})
+```
+
+Each event carries the job's `ID`, `Kind`, `State`, `Record`, and `Replaced` fields. Events can be missed or arrive out of order, so treat them as a hint and read the job when it matters. If one program adds jobs and another runs them, they only hear each other's events with the Redis version of [`cpubsub`](/digging-deeper/pubsub).
+
+### Running a Separate Worker
+
+Any number of copies of your application can run jobs from the same database. A copy only takes the kinds it has handlers for, and all copies must agree on the settings of each kind. To run jobs in a program of their own, add a `cmd/jobs` directory:
+
+```go cmd/jobs/main.go
+package main
+
+import (
+	"log"
+
+	"github.com/gocopper/copper"
+)
+
+func main() {
+	var app = copper.New()
+
+	runner, err := InitRunner(app)
+	if err != nil {
+		log.Fatalln("Failed to init jobs runner: ", err.Error())
+	}
+
+	app.Start(runner)
+}
+```
+
+```go cmd/jobs/wire.go
+//go:build wireinject
+
+package main
+
+import (
+	"github.com/gocopper/copper"
+	"github.com/gocopper/copper/csql"
+	"github.com/gocopper/pkg/cjobs"
+	"github.com/gocopper/pkg/cpubsub"
+	"github.com/gocopper/rocketlog/pkg/app"
+	"github.com/gocopper/rocketlog/pkg/launches"
+	"github.com/google/wire"
+	_ "github.com/jackc/pgx/v5/stdlib"
+)
+
+func InitRunner(*copper.App) (*cjobs.Runner, error) {
+	panic(
+		wire.Build(
+			copper.WireModule,
+			csql.WireModule,
+			app.WireModule,
+			cpubsub.WireModuleLocal,
+			cjobs.WireModule,
+			launches.WireModule,
+		),
+	)
+}
+```
+
+Then, take the runner out of the web application: remove `launches.WireModule`, the `Runners` struct, and its `wire.Struct` line from `cmd/app/wire.go`, and have `InitServer` and `main.go` use the `*chttp.Server` as before. The web application keeps `cjobs.WireModule` and `cpubsub`, since it still adds jobs with the queue. Run the worker next to it:
+
+```
+copper run jobs
+```
+
+With `cpubsub.WireModuleLocal`, the worker notices new jobs within three seconds. If you would like them to start at once, use `cpubsub.WireModuleRedis` in both programs and provide a `*redis.Client`.
+
+### Stopping and Recovering
+
+When your application is stopped normally, it starts no new jobs and waits up to 30 seconds for those that are running. A job that is still not done is picked up again later, and that try is not counted. If a copy dies, another copy, or the same one started again, picks up its jobs in about a minute and a quarter, and the interrupted try counts as a failed one.
+
+### Clearing Out Finished Jobs
+
+Finished jobs stay in the table. You may remove old ones with a query such as this one, perhaps from a [scheduled route](/digging-deeper/background-work#scheduled-work):
+
+```sql
+DELETE FROM cjobs_jobs
+WHERE state IN ('done', 'cancelled')
+  AND ended_at < now() - INTERVAL '30 days';
+```
+
+Failed jobs are left in place so that you can inspect or run them again. Add `'failed'` to the list if you no longer need them.

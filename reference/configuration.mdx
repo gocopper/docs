@@ -52,6 +52,14 @@ Every Copper binary accepts two flags:
 | `direction` | string | `up`    | `up` applies all pending migrations; `down` rolls back one   |
 | `source`    | string | `embed` | `embed` reads migrations from the binary; `dir` reads `./migrations` from disk |
 
+### \[cjobs]
+
+Used by `cjobs`. See [Background Jobs](/digging-deeper/background-jobs).
+
+| Key               | Type | Default | Description                                                          |
+| ----------------- | ---- | ------- | -------------------------------------------------------------------- |
+| `max_concurrency` | int  | `4`     | How many jobs one copy of the app runs at once; must be at least 1 |
+
 ### \[aws]
 
 Used by `cmailer`'s AWS SES backend. See [Sending Email](/digging-deeper/sending-email).

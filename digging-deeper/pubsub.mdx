@@ -88,5 +88,5 @@ func (t *Telemetry) handleRocketLaunched(ctx context.Context, payload any) error
 ```
 
 <Warning>
-`cpubsub` is fire-and-forget: handler errors are logged but not retried, and there are no delivery guarantees or acknowledgments. In addition, the Redis backend broadcasts to every subscribed process. For work that must not be lost, or must run exactly once, consider persisting a job row and letting a worker claim it instead. See [Background Work](/digging-deeper/background-work).
+`cpubsub` is fire-and-forget: handler errors are logged but not retried, and there are no delivery guarantees or acknowledgments. In addition, the Redis backend broadcasts to every subscribed process. For work that must not be lost, consider adding a [background job](/digging-deeper/background-jobs) instead.
 </Warning>
