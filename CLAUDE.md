@@ -17,8 +17,8 @@ The block has no `github:` line on purpose: Mintlify publishes every push to Git
 - `docs.json` holds the navigation, colors and logo. `logo.svg` is also the favicon.
 - `./scripts/check.sh` checks the links and that `docs.json` matches the pages on disk. It needs `mint` (`npm i -g mint`) and takes a few seconds.
 - `mint dev --no-open --port <free port>` previews the site.
-- `scripts/preview.js` serves the local `main`, pushed or not, to this Mac only (it needs `jj`, `node` and `mint`). The first lines of the file say how to run it.
-- `./scripts/merge.sh` rebases onto the local `main`, runs the check and moves `main`. It pushes nothing.
+- `scripts/preview.js` serves the local `main`, pushed or not, to this Mac only (it needs `jj`, `node` and `mint`). The owner runs the copy of it that `merge.sh` leaves in their repo's `build/`; the first lines of the file say how.
+- `./scripts/merge.sh` rebases onto the local `main`, runs the check, moves `main` and updates the preview's copy. It pushes nothing.
 
 ## Source of Truth
 

@@ -1,16 +1,21 @@
 // Shows the docs site at the local main on this Mac, pushed or not. It publishes nothing.
 //
-// Run it from main itself, so that an out-of-date checkout can't decide what is shown:
-//   node -e 'eval(require("child_process").execFileSync("/opt/homebrew/bin/jj",["-R","REPO","--ignore-working-copy","file","show","-r","main","root:scripts/preview.js"]).toString())' -- REPO
-// Add `commit` after REPO to only record which commit main is at, in build/preview.commit.
-(function preview() {
+// Run the copy of main's version that each merge leaves in the repo's build/, so that an
+// out-of-date checkout can't decide what is shown:
+//   node build/preview.js          starts the site, or gives the address of the running one
+//   node build/preview.js commit   only records which commit main is at, and refreshes the copy
+(function () {
 	const fs = require("fs");
 	const path = require("path");
 	const net = require("net");
 	const http = require("http");
 	const { execFileSync, spawn } = require("child_process");
 
-	const [, repo, mode, portArg] = process.argv;
+	// `value` is the port for `serve`. For `commit` it names the repo, which merge.sh needs
+	// because it runs a copy from outside it.
+	const [, , mode, value] = process.argv;
+	// The parent of build/ (or of scripts/).
+	const repo = mode === "commit" && value ? value : path.dirname(__dirname);
 	const realHome = require("os").userInfo().homedir;
 	const dir = path.join(process.env.HOME || realHome, ".cache/copper-docs-preview");
 	const siteDir = path.join(dir, "site");
@@ -32,6 +37,7 @@
 		process.exit(1);
 	};
 
+	// Puts main's copy of this script and the commit it is at in build/.
 	function record(commit) {
 		try {
 			// The exclude file keeps build/ out of version control, whatever the checkout holds.
@@ -39,9 +45,18 @@
 			const current = fs.existsSync(exclude) ? fs.readFileSync(exclude, "utf8") : "";
 			if (!/^build\/$/m.test(current)) fs.appendFileSync(exclude, "\nbuild/\n");
 			fs.mkdirSync(path.join(repo, "build"), { recursive: true });
-			fs.writeFileSync(path.join(repo, "build/preview.commit"), commit + "\n");
+			// Renamed into place, so that nothing ever runs or reads half a file.
+			const put = (name, content) => {
+				const to = path.join(repo, "build", name);
+				fs.writeFileSync(`${to}.${process.pid}`, content);
+				fs.renameSync(`${to}.${process.pid}`, to);
+			};
+			put("preview.js", git("show", `${commit}:scripts/preview.js`));
+			put("preview.commit", commit + "\n");
+			return true;
 		} catch (err) {
 			console.log(`Could not record the commit: ${err.message}`);
+			return false;
 		}
 	}
 
@@ -175,8 +190,7 @@ net.Server.prototype.listen = function (...a) {
 		if (!port) fail("Ports 4467 to 4486 are all taken. Quit a program that uses one, then press Run again.");
 
 		const log = fs.openSync(logFile, "w");
-		const source = `(${preview.toString()})()`;
-		const child = spawn(process.execPath, ["-e", source, "--", repo, "serve", String(port)], {
+		const child = spawn(process.execPath, [__filename, "serve", String(port)], {
 			detached: true,
 			stdio: ["ignore", log, log],
 		});
@@ -201,7 +215,7 @@ net.Server.prototype.listen = function (...a) {
 		fail(`The preview did not start. Press Run again; if it still fails, send the file ${logFile} to the team.`);
 	}
 
-	if (mode === "serve") serve(Number(portArg));
-	else if (mode === "commit") record(mainCommit());
+	if (mode === "serve") serve(Number(value));
+	else if (mode === "commit") process.exitCode = record(mainCommit()) ? 0 : 1;
 	else start().catch((err) => fail(`The preview could not start: ${err.message}`));
 })();
